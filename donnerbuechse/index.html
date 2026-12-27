@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k2gEFgJ2XHc15lWA1grs7GHPI+TbHC9JSSbD5DNg+Do='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-igRS6+iaXp10vbKingM+2ENIMi111g6uCTqTjTYdixU='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#1b2030"><meta name="description" content="Ein Dampfzug, bis zu acht Leute und eine Nacht, die hinter euch die Gleise frisst. Koop-Actionspiel direkt im Browser.">
 <title>Donnerbüchse</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%231b2030'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%238f2722' stroke='%23f2e7ce' stroke-width='4'/%3E%3Cpath d='M22 17h20l5 9-5 9H22l-5-9Zm-4 22h28l5 10H13Z' fill='%23f2e7ce'/%3E%3Ccircle cx='32' cy='26' r='5' fill='%23c79a45'/%3E%3C/svg%3E">
@@ -566,7 +566,7 @@ class Welt {
     for (let i = 1; i < W.length; i++) if (W[i].luecke > 14) { this.verliere(Z, i, 'kupplung'); break; }
     const vorher = Z.heck; this.reihe(Z, dt); Z.heck = Kern.heck(Z); Z.nacht += Z.heck - vorher;
     // Die Nacht
-    if (duell) Z.nacht = 110; else if (laeuft) { if (boss && this.bossDa) Z.nacht = Z.druck < 25 ? Z.nacht - 4.5 * dt : naeher(Z.nacht, 110, 5 * dt); else { const vN = 13.5 * KLASSEN[this.klasse].nacht * (1 + .01 * this.stufe); let d = (Z.v - vN) * .6 - Math.max(0, Z.nacht - 60) * .03; if (d < 0 && Z.teile.sand) d *= .7; Z.nacht += d * dt; } }
+    if (duell) Z.nacht = 110; else if (laeuft) { if (boss && this.bossDa) Z.nacht = Z.druck < 25 ? Z.nacht - 4.5 * dt : naeher(Z.nacht, 110, 5 * dt); else { const vN = 13.5 * KLASSEN[this.klasse].nacht * (1 + .01 * this.stufe); let d = (Z.v - vN) * .6 - Math.max(0, Z.nacht - 60) * .06; if (d < 0 && Z.teile.sand) d *= .7; Z.nacht += d * dt; } }
     Z.nacht = klemm(Z.nacht, -2.5, 160);
     if (Z.nacht <= 0 && laeuft && !duell) { const a = W[W.length - 1]; if (a.art === 'lok') { a.hp = 0; this.verloren('nacht'); } else { if (this.tick % 15 === 0) this.melde({ e: 'frass', zug: Z.nr, i: a.nr }); a.hp -= 60 * dt; if (a.hp <= 0) this.verliere(Z, a.nr, 'nacht'); } }
   }
@@ -744,7 +744,7 @@ Object.assign(Welt.prototype, (() => {
     },
     schildUeber(Z, i) { let b = null; for (let j = Math.max(0, i - 1); j <= i + 1 && j < Z.wagen.length; j++) { const a = Z.wagen[j]; if (a.art === 'kuppel' && !a.kaputt && a.schild > 0 && !a.los && (!b || a.schild > b.schild)) b = a; } return b; },
     trefferWagen(zug, wagen, n, o = {}) {
-      const Z = this.zugObj(zug), a = typeof wagen === 'number' ? Z.wagen[wagen] : wagen; if (!a || !Z.wagen.includes(a) || this.phase !== 'fahrt') return 0; if (Z.fluch.includes('rost')) n *= 1.15; if (this.zuege.length > 1 && o.art !== 'rohr' && o.art !== 'feuer') n *= a.art === 'lok' ? .2 : .28;   // im Duell soll das Rennen länger dauern als ein Beschuss
+      const Z = this.zugObj(zug), a = typeof wagen === 'number' ? Z.wagen[wagen] : wagen; if (!a || !Z.wagen.includes(a) || this.phase !== 'fahrt') return 0; if (Z.fluch.includes('rost')) n *= 1.15; if (this.zuege.length > 1 && o.art !== 'rohr' && o.art !== 'feuer') n *= a.art === 'lok' ? .13 : .28;   // im Duell soll das Rennen länger dauern als ein Beschuss
       if (o.art !== 'rohr' && o.art !== 'feuer' && o.art !== 'ramm') { const k = this.schildUeber(Z, a.nr); if (k) { const q = Math.min(k.schild, n); k.schild -= q; n -= q; if (n <= 0) return 0; } } if (o.brand > 0) a.brand = Math.min(1, Math.max(a.brand, .15) + o.brand * .5); if (!(n > 0)) return 0;
       a.sum += n; const lok = Z.wagen[0], vor = a.hp; if (a === lok) { a.hp = Math.max(0, a.hp - n); if (a.hp <= 0) a.kaputt = true; } else { const an = Math.min(a.hp, n), rest = n - an; a.hp -= an; if (rest > 0) { lok.hp = Math.max(0, lok.hp - rest * .35); lok.sum += rest * .35; } }
       if (a.hp <= 0 && !a.kaputt || a === lok && vor > 0 && a.hp <= 0) { a.kaputt = true; a.salve = 0; a.feuert = false; if (a.mann) { const s = this.spielerId(a.mann); if (s) this.steigAb(s); a.mann = 0; } if (a.art === 'personen') a.gaeste = Math.floor(a.gaeste / 2); this.melde({ e: 'kaputt', zug: Z.nr, i: a.nr }); } if (a.art === 'personen' && a.gaeste > 0 && this.zufall.p(Math.min(.8, n / 90))) a.gaeste--; return n;
@@ -986,7 +986,7 @@ const { gegnerNeu, gegnerSchritt, gegnerTod, regieNeu, regieSchritt } = (() => {
   const TR = 3.2, BR = MASS.breite, DK = MASS.deck, U = { zug: null };   // U.zug: Zug des zuletzt gefundenen Wagens
   // ───────── Umgebung ─────────
   const zugVon = (w, n) => w.zuege[n] || w.zuege[0], lebt = s => s && s.hp > 0 && s.zustand !== 'boden' && s.zustand !== 'tot', ende = zug => { const L = zug.wagen, b = L[L.length - 1]; return b ? b.x - b.l / 2 : -4.5; };
-  const wucht = w => KLASSEN[w.klasse].schaden * (1 + .06 * (w.stufe - 1)) * klemm(.35 + .27 * koepfe(w), .45, 1.25);   // Schaden der Gegner nach Klasse, Stufe und Kopfzahl
+  const wucht = w => KLASSEN[w.klasse].schaden ** (koepfe(w) > 3 ? .25 : 1) * (1 + .06 * (w.stufe - 1)) * klemm(.22 + .325 * koepfe(w), .45, 1.85);   // Schaden der Gegner nach Klasse, Stufe und Kopfzahl
   function wagenUnter(w, x, z, rand = 0) { for (const zug of w.zuege) { if (Math.abs(z - zug.z) > BR + rand) continue; for (const b of zug.wagen) if (Math.abs(x - b.x) <= b.l / 2 + rand) { U.zug = zug; return b; } } return null; }
   function hoehe(w, x, z) {   // Standhöhe: Deck, schmale Lücke, Boden oder nichts (Brücke)
     for (const zug of w.zuege) { const dz = Math.abs(z - zug.z); if (dz > BR) continue; let vor = null; for (const b of zug.wagen) { const h = b.l / 2; if (x >= b.x - h && x <= b.x + h) return DK; if (vor !== null && dz < 1.3 && x > b.x + h && x < vor && vor - b.x - h < 1.7) return DK; vor = b.x - h; } }
@@ -1204,6 +1204,8 @@ const { gegnerNeu, gegnerSchritt, gegnerTod, regieNeu, regieSchritt } = (() => {
       if (g.gelandet) { g.gelandet = 0; w.explosion({ x: g.x, y: g.y + .2, z: g.z, r: 2.4, schaden: 8 * wucht(w), team: -1, von: g.nr, wagen: 15 * wucht(w), art: 'stampf' }); }
       if (g.nc <= 0 && s && g.zustand !== 'greiftan' && !anDeck(g) && hyp(s.x - g.x, s.z - g.z) < 15) { setz(g, 'zielt', 'wurf', .9); return; }
       if (g.nc <= 0 && g.zustand === 'anbord' && g.cd <= 0) { g.nc = w.zufall.von(5, 8); setz(g, 'greiftan', 'stampf', .95); w.flaeche({ art: 'ziel', x: g.x, y: g.y + .05, z: g.z, r: 3.1, t: .95, dauer: .95, team: -1, boden: false }); return; }
+      // Hängt er an Gerät oder Lücke fest, springt er weiter statt herumzustehen
+      if (g.zustand === 'anbord' && s && s.y > .8 && hyp(s.x - g.x, s.z - g.z) > 3 && hyp(g.x - (g.px ?? 1e9), g.z - (g.pz ?? 0)) < .02) { if ((g.fest = (g.fest || 0) + dt) > 1.2) { g.fest = 0; spring(w, g, s.x + (g.x > s.x ? 1 : -1), s.z, DK, .6, .3, ''); g.gelandet = 1; return; } } else g.fest = 0; g.px = g.x; g.pz = g.z;
       jage(w, g, dt, A_BROCKEN); if (g.zustand === 'springt') g.gelandet = 1;
     },
 
@@ -1227,7 +1229,7 @@ const { gegnerNeu, gegnerSchritt, gegnerTod, regieNeu, regieSchritt } = (() => {
   function platzt(w, g) { if (g.geplatzt) return; g.geplatzt = 1; g.weg = 1; w.explosion({ x: g.x, y: g.y + .4, z: g.z, r: g.elite ? 4 : 3.1, schaden: g.schaden * wucht(w), team: -1, von: g.nr, wagen: 55 * wucht(w), art: 'fass' }); }
 
   // ───────── Neu, Schritt, Tod ─────────
-  const koepfe = w => { let n = 0; for (const s of w.spieler) n += s.bot ? .6 : .66; return w.spieler.length < 2 ? .7 : Math.max(1, n); }, hpFaktor = w => KLASSEN[w.klasse].hp * (1 + .08 * (w.stufe - 1)) * (1 + .08 * (koepfe(w) - 1));
+  const koepfe = w => { const n = w.spieler.length; return n < 2 ? .7 : Math.max(1, n * .6); }, hpFaktor = w => (koepfe(w) > 3 ? 1.225 * KLASSEN[w.klasse].hp ** .5 : KLASSEN[w.klasse].hp) * (1 + .08 * (w.stufe - 1)) * (1 + .08 * (koepfe(w) - 1));
   function gegnerNeu(w, art, x, z, o = {}) {
     if (!w.regie) regieNeu(w); const d = GEGNER[art], el = o.elite ? 1 : 0, hp = d.hp * hpFaktor(w) * (el ? 2.5 : 1), R = w.regie;
     const g = { nr: 0, art, x, y: o.y ?? (d.art === 'flug' ? 5 : 0), z, vx: 0, vy: 0, vz: 0, blick: x < -5 ? 0 : Math.PI, hp, maxhp: hp, r: d.r * (el ? 1.25 : 1), zustand: d.art === 'flug' ? 'fliegt' : 'rennt', t: 0, ziel: 0, eff: { brand: 0, frost: 0, eis: 0, taub: 0, furcht: 0 }, elite: el, auf: -1, last: 0,
@@ -1301,7 +1303,7 @@ const { gegnerNeu, gegnerSchritt, gegnerTod, regieNeu, regieSchritt } = (() => {
   }
   function wellen(w, dt) {
     const R = w.regie, S = w.strecke; if (!S || S.art === 'boss' || (w.phase && w.phase !== 'fahrt')) return; const K = koepfe(w), KL = KLASSEN[w.klasse], duell = w.zuege.length > 1, rest = S.laenge - ort(w);
-    const rate = .31 * K ** 1.4 * KL.zahl * (1 + .1 * (w.stufe - 1)) * (S.art === 'elite' ? 1.35 : 1) * (1 + (S.mehr || 0)) * (R.umweg > 0 ? 1.5 : 1) * (duell ? .3 : 1), deckel = Math.min(60, 4 + 7.5 * K + .8 * w.stufe); if (R.umweg > 0) R.umweg -= dt;
+    const rate = .31 * K ** 1.4 * KL.zahl ** (K > 3 ? .5 : 1) * (1 + .1 * (w.stufe - 1)) * (S.art === 'elite' ? (K > 3 ? 1.2 : 1.35) : 1) * (1 + (S.mehr || 0)) * (R.umweg > 0 ? 1.5 : 1) * (duell ? .3 : 1), deckel = Math.min(60, 4 + 7.5 * K + .8 * w.stufe); if (R.umweg > 0) R.umweg -= dt;
     R.pt -= dt; if (R.pt <= 0) { if (R.ph === 'an') { R.ph = 'hoch'; R.pt = 12; R.welle++; R.schub = 3; R.schubT = 0; R.konto += rate * 24; w.melde({ e: 'welle', n: R.welle }); } else if (R.ph === 'hoch') { R.ph = 'ruhe'; R.pt = 9; } else { R.ph = 'an'; R.pt = R.welle ? 25 : 18; } }
     if (R.ph === 'an') R.konto += rate * dt * misch(1.3, .75, R.pt / 25); if (rest < 130 || w.gegner.length + R.warte.length >= deckel) return;
     if ((w.zuege[0].fluch || []).includes('schatten') && (R.fluchT -= dt) <= 0) { R.fluchT = w.zufall.von(13, 19); if (kannBoden(w)) { const n = 1 + Math.round(K * .45 + w.stufe * .08); for (let i = 0; i < n; i++) { R.anker = 0; platz(w, 'schatten', 'nacht', i % 2 ? 1 : -1, 0, i); R.warte.push({ t: i * .3, art: 'schatten', x: P.x, z: P.z, o: {} }); } } }
@@ -1532,7 +1534,7 @@ const { bossNeu, bossSchritt, bossTreffer } = (() => {
     hitze(w, b, eile) { setz(b, 'taumelt', '', 3.4 * eile + .6); offen(w, b, 1, 'feuer'); }
   };
 
-  const ZAEH = { keiler: 3.3, bande: 2.1, schwinge: 3.2, moor: 1.9, nachtlok: 1.05 };   // gleicht aus, wie oft die Schwachstelle frei liegt
+  const ZAEH = { keiler: 3.3, bande: 2.1, schwinge: 3.2, moor: 1.9, nachtlok: 1.2 };   // gleicht aus, wie oft die Schwachstelle frei liegt
   function bossNeu(w, art) {
     if (!w.regie) regieNeu(w); const d = BOSSE[art], K = H.koepfe(w), hp = d.hp * KLASSEN[w.klasse].hp * (.42 * K ** 1.22) * (1 + .11 * (w.stufe - 1)) * ZAEH[art];
     const b = { nr: w.neuNr ? w.neuNr() : ++w.regie.nr + 5000, art, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, blick: 0, hp, maxhp: hp, r: d.r, zustand: 'rennt', t: 0, tat: '', tv: 0, phase: 1, teile: [], offen: 0, unverw: 0, dreh: 0, eff: { brand: 0, frost: 0, eis: 0, taub: 0, furcht: 0 }, elite: 0, auf: -1, last: 0, ziel: 0, gr: 1, zusatz: '', cd: 3, wt: 0, hauCd: 0, kette: 0, schlag: 0, letzte: '', hit: {} };
