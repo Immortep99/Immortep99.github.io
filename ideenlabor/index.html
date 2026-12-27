@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mcS1TRaTxx5RoPXLnilr5gpK3argRWD84dCY2unh6N0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3c8/vOEgPSWoqbo2F7BL3QwN4B7puc0RpGlZtDWZHL0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#efe9db"><meta name="description" content="Kleine spielbare Spielmechaniken, jede mit Ideen für ein ganzes Spiel.">
 <title>Ideenlabor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23161a22'/%3E%3Cpath d='M25 8h14v18l14 26a4 4 0 0 1-4 5H15a4 4 0 0 1-4-5l14-26Z' fill='%23ffc94a'/%3E%3Cpath d='M19 40h26l7 13H12Z' fill='%23e8694a'/%3E%3C/svg%3E">
@@ -12,7 +12,7 @@ h1{font-size:clamp(46px,9vw,128px);line-height:.86;letter-spacing:-.035em;font-w
 #zufall{border:0;background:var(--tinte);color:var(--papier);padding:16px 26px;font-size:20px;font-weight:700;min-height:56px}#zufall:hover{background:#343b4d}
 #filter{position:sticky;top:0;z-index:3;background:var(--papier);display:flex;gap:4px;overflow-x:auto;padding:10px clamp(16px,4vw,64px);border-bottom:2px solid var(--tinte)}#filter button{flex:none;border:0;background:none;padding:8px 14px;min-height:44px;font-weight:600;border-bottom:4px solid transparent}#filter button:hover{background:#e2dac6}#filter button[aria-pressed=true]{border-bottom-color:var(--f);background:#e2dac6}
 #kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:26px 22px;padding:26px clamp(16px,4vw,64px) 60px}
-.kachel{display:block;text-decoration:none}.kachel canvas{display:block;width:100%;aspect-ratio:8/5;background:#161a22;border-bottom:6px solid var(--f);transition:transform .16s}.kachel:hover canvas{transform:translateY(-4px)}.kt{padding-top:10px}.kt h3{font-size:22px;line-height:1.1}.kt p{color:var(--dim);font-size:16px;margin-top:3px}
+.kachel{display:block;text-decoration:none;position:relative}.neu{position:absolute;left:0;top:14px;background:var(--f);color:#10131a;font-weight:700;font-size:16px;line-height:1;padding:6px 10px}.kachel canvas{display:block;width:100%;aspect-ratio:8/5;background:#161a22;border-bottom:6px solid var(--f);transition:transform .16s}.kachel:hover canvas{transform:translateY(-4px)}.kt{padding-top:10px}.kt h3{font-size:22px;line-height:1.1}.kt p{color:var(--dim);font-size:16px;margin-top:3px}
 .zurueck{display:inline-block;padding:10px 0;font-weight:600}
 #spiel{min-height:100vh;min-height:100dvh;background:#0f1218;color:#f1ece0;padding:10px clamp(8px,2vw,32px) 40px;user-select:none;-webkit-user-select:none}
 .oben{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;max-width:1200px;margin:0 auto 8px}.oben h2{font-size:clamp(24px,3vw,38px);line-height:1}.oben .g{color:var(--f);font-weight:600}.oben #punkte{margin-left:auto;font-size:30px;font-weight:700;color:var(--f)}
@@ -282,6 +282,93 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
     },
     demo(s) { for (const q of VOR[s.stufe] || []) if (s.n === q[0] + 40) return { x: q[1], y: q[2], A: true, zx: s.zx, zy: s.zy }; return { zx: s.zx, zy: s.zy }; }
   });
+}
+
+{
+  // Fallende Körner auf einem Raster: jeder Stoff hat zwei, drei einfache Regeln, der Rest ergibt sich.
+  const W = 120, K = 66, Q = 8, N = W * K, UNTEN = K * Q, LEER = 0, WAND = 1, SAND = 2, WASSER = 3, SAME = 4, RANKE = 5, FLAMME = 6, LAVA = 7, STEIN = 8, GLUT = 9, HOLZ = 10, ERDE = 11, DAMPF = 12;
+  const F = GRUPPEN.kraft.farbe, TON = ['', '#4b4560', '#e6c07a', '#4aa8ee', '#fff2b0', '#5fbf5a', '#ffb13b', '#ff5a26', '#8b93a6', '#ff8a2a', '#8a5a34', '#6b4532', '#b9cfe0'], KORN = ['', '#554e6d', '#d3a95f', '#6bbcf6', '#ffffff', '#86dc6c', '#fff0a0', '#ffa030', '#a3abbd', '#ffe066', '#a06c40', '#7d5340', '#dbe8f2'];
+  const NAME = { 2: 'Sand', 3: 'Wasser', 4: 'Samen', 6: 'Feuer' }, HASH = new Uint8Array(N); for (let i = 0; i < N; i++) HASH[i] = Math.random() * 9;
+  const kiste = (g, x0, y0, x1, y1, v) => { for (let y = Math.max(0, y0); y <= Math.min(K - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) g[y * W + x] = v; };
+  const LEVEL = [
+    { hilfe: 'Streu Samen auf die Erde und gieß sie. Die Ranke soll zur Glocke!', stoffe: [SAME, WASSER], ziel: [60, 13], art: 'glocke', bau(g) { for (let x = 0; x < W; x++) kiste(g, x, 57 - (Math.abs(x - 60) * .14 | 0), x, K - 1, ERDE); kiste(g, 48, 32, 74, 34, WAND); kiste(g, 59, 0, 60, 7, WAND); } },
+    { hilfe: 'Säe zuerst. Dann brenn den Holzpfropfen weg, oben wartet Wasser.', stoffe: [SAME, FLAMME], ziel: [92, 14], art: 'glocke', bau(g) { for (let x = 0; x < W; x++) kiste(g, x, 58 - (Math.abs(x - 58) * .12 | 0), x, K - 1, ERDE); kiste(g, 6, 12, 9, 34, WAND); kiste(g, 46, 12, 49, 34, WAND); kiste(g, 6, 31, 49, 34, WAND); kiste(g, 36, 30, 42, 34, HOLZ); kiste(g, 10, 14, 45, 29, WASSER); kiste(g, 72, 30, 104, 32, WAND); kiste(g, 91, 0, 92, 8, WAND); } },
+    { hilfe: 'Der Käfer will zur Fahne. Sand füllt Gruben, Wasser macht Lava zu Stein.', stoffe: [SAND, WASSER], ziel: [111, 42], art: 'fahne', kaefer: [6, 43], bau(g) { kiste(g, 0, 44, W - 1, K - 1, WAND); kiste(g, 26, 44, 42, 58, LEER); kiste(g, 62, 44, 92, 57, LEER); kiste(g, 62, 46, 92, 57, LAVA); } },
+    { hilfe: 'Zünde die Laterne an. Im Wind geht Feuer aus, außer an einer Ranke.', stoffe: [SAME, WASSER, FLAMME], ziel: [92, 14], art: 'laterne', wind: [0, 0, W - 1, 37], bau(g) { for (let x = 0; x < W; x++) kiste(g, x, 58 - (Math.abs(x - 40) * .1 | 0), x, K - 1, ERDE); kiste(g, 26, 26, 72, 28, WAND); kiste(g, 70, 12, 72, 28, WAND); kiste(g, 91, 0, 92, 8, WAND); } }
+  ];
+  const FEST = [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], voll = v => v === WAND || v === STEIN || v === HOLZ || v === ERDE || v === LAVA;
+  const lade = s => {
+    const l = s.l = LEVEL[s.stufe], g = s.g = new Uint8Array(N); l.bau(g); s.a = new Uint8Array(N); s.m = new Uint8Array(N); s.takt = 1; s.n = 0; s.saft = 0; s.spitzen = []; s.stoff = l.stoffe[0]; s.sieg = 0; s.leer = 0; s.reif = 0; s.warn = 0; s.k = l.kaefer ? { x: l.kaefer[0], y: l.kaefer[1], vx: 1, halt: 0 } : null;
+    const d = s.d = new Uint16Array(N).fill(65535), P = [l.ziel[1] * W + l.ziel[0]]; d[P[0]] = 0; for (let i = 0; i < P.length; i++) { const p = P[i], x = p % W; for (const q of [p - W, p + W, x ? p - 1 : -1, x < W - 1 ? p + 1 : -1]) if (q >= 0 && q < N && d[q] === 65535 && !voll(g[q])) { d[q] = d[p] + 1; P.push(q); } }
+    for (let i = 0; i < N; i++) if (g[i] === LAVA) s.a[i] = 0;
+  };
+  const naechst = (g, i, v) => { const x = i % W; if (i >= W && g[i - W] === v) return i - W; if (i < N - W && g[i + W] === v) return i + W; if (x && g[i - 1] === v) return i - 1; if (x < W - 1 && g[i + 1] === v) return i + 1; return -1; };
+  const spross = (s, i) => { if (s.spitzen.length < 7) s.spitzen.push({ i, w: Math.random() * 6, z: 0, neben: 0 }); };
+  const koerner = s => {
+    const { g, a, m } = s, T = s.takt = s.takt % 250 + 1, zieh = (i, j) => { const v = g[j], w = a[j]; g[j] = g[i]; a[j] = a[i]; g[i] = v; a[i] = w; m[j] = T; if (v) m[i] = T; };
+    for (let y = K - 1; y >= 0; y--) { const re = Math.random() < .5; for (let q = 0; q < W; q++) {
+      const x = re ? q : W - 1 - q, i = y * W + x, v = g[i]; if (!v || v === WAND || v === ERDE || v === STEIN || v === HOLZ || m[i] === T) continue; const u = y < K - 1 ? i + W : -1, r = Math.random();
+      if (v === SAND || v === SAME) {
+        const sinkt = j => g[j] === LEER || g[j] === DAMPF || g[j] === FLAMME || (g[j] === WASSER && (v === SAND || r < .3)); if (v === SAME && u >= 0 && (g[u] === ERDE || g[u] === SAND) && naechst(g, i, WASSER) >= 0 && r < .06) { g[i] = RANKE; s.saft += 5; spross(s, i); s.f.stoss(x * Q, y * Q, TON[RANKE], 5, 120); Ton.spiel('gut'); continue; }
+        if (v === SAND || v === SAME) { const z = naechst(g, i, LAVA); if (z >= 0 && r < .12) { g[i] = v === SAME ? FLAMME : DAMPF; a[i] = 25; continue; } } if (u < 0) continue; if (sinkt(u)) { zieh(i, u); continue; } const o = r < .5 ? -1 : 1; for (const k of [o, -o]) if (x + k >= 0 && x + k < W && sinkt(u + k) && (g[i + k] === LEER || g[i + k] === WASSER)) { zieh(i, u + k); break; }
+      } else if (v === WASSER) {
+        const z = naechst(g, i, LAVA); if (z >= 0) { g[z] = STEIN; g[i] = DAMPF; a[i] = 40; if (r < .3) { s.f.stoss(x * Q, y * Q, '#dfeaf2', 2, 90); Ton.zisch(.12, 2600, .1, 900); } continue; }
+        if (u >= 0 && (g[u] === LEER || g[u] === DAMPF)) { zieh(i, u); continue; } const o = r < .5 ? -1 : 1; let weg = false; if (u >= 0) for (const k of [o, -o]) if (x + k >= 0 && x + k < W && g[u + k] === LEER && g[i + k] === LEER) { zieh(i, u + k); weg = true; break; } if (weg) continue;
+        for (const k of [o, -o]) { let j = i; for (let e = 1; e < 6 && x + k * e >= 0 && x + k * e < W && g[i + k * e] === LEER; e++) { j = i + k * e; if (u >= 0 && g[j + W] === LEER) break; } if (j !== i) { zieh(i, j); break; } }
+      } else if (v === LAVA) { if (r < .02) { const p = naechst(g, i, RANKE), h = naechst(g, i, HOLZ), z = p >= 0 ? p : h; if (z >= 0) { g[z] = GLUT; a[z] = 60; } }
+      } else if (v === RANKE) { if (r < .35) { const w = naechst(g, i, WASSER); if (w >= 0) { g[w] = LEER; s.saft++; s.reif = 1; } }
+      } else if (v === FLAMME || v === GLUT) {
+        const w = naechst(g, i, WASSER); if (w >= 0 && r < .5) { g[i] = LEER; g[w] = DAMPF; a[w] = 30; continue; }
+        for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= K) continue; const j = Y * W + X; if ((g[j] === RANKE || g[j] === HOLZ || g[j] === SAME) && Math.random() < (g[j] === HOLZ ? .05 : .13)) { g[j] = GLUT; a[j] = 34 + Math.random() * 30; m[j] = T; } }
+        const l = s.l.wind; if (a[i] < 2 || (v === FLAMME && l && y <= l[3] && r < .3)) { g[i] = LEER; continue; } a[i]--; if (v === GLUT) { if (r < .1 && y && g[i - W] === LEER) { g[i - W] = FLAMME; a[i - W] = 14; } continue; } const o = x + (r * 3 | 0) - 1; if (y && o >= 0 && o < W && g[i - W + o - x] === LEER) zieh(i, i - W + o - x);
+      } else if (v === DAMPF) { if (a[i] < 2) { g[i] = LEER; continue; } a[i]--; const o = x + (r * 3 | 0) - 1; if (y && o >= 0 && o < W && r < .8 && g[i - W + o - x] === LEER) zieh(i, i - W + o - x); }
+    } }
+  };
+  const wachse = s => {
+    const { g, d } = s; s.spitzen = s.spitzen.filter(p => g[p.i] === RANKE); if (s.saft > 60) s.saft = 60; if (s.saft < 1) return; if (!s.spitzen.length) { let b = -1; for (let i = 0; i < N; i++) if (g[i] === RANKE && (b < 0 || d[i] < d[b])) b = i; if (b < 0) return; spross(s, b); }
+    let p = s.spitzen[0]; for (const q of s.spitzen) if (d[q.i] < d[p.i]) p = q; if (d[p.i] < 3) return; if (Math.random() < .25) p = aus(s.spitzen); p.z++; p.w += .35; const x = p.i % W, y = p.i / W | 0; let b = -1, bw = 1e9; for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) { const X = x + dx, Y = y + dy, j = Y * W + X; if (X < 0 || Y < 0 || X >= W || Y >= K || (g[j] !== LEER && g[j] !== WASSER && g[j] !== DAMPF) || d[j] === 65535) continue; const w = d[j] + Math.random() * 1.6 - dx * Math.sin(p.w) * .9; if (w < bw) { bw = w; b = j; } }
+    if (b < 0) { p.fehl = (p.fehl || 0) + 1; if (p.fehl > 20) s.spitzen.splice(s.spitzen.indexOf(p), 1); return; } g[b] = RANKE; s.saft -= .8; p.i = b; if (p.z % 5 === 0) { const X = b % W, o = p.z % 10 ? 1 : -1; for (const [ax, ay] of [[o, 0], [o * 2, 0], [o * 2, -1]]) if (X + ax > 0 && X + ax < W - 1 && b + ay * W >= 0 && g[b + ax + ay * W] === LEER) g[b + ax + ay * W] = RANKE; } if (p.z % 6 === 0) Ton.ton(400 + (p.z % 5) * 60, .05, .06);
+  };
+  const knopf = (s, i) => { const n = s.l.stoffe.length, b = 170; return [B / 2 - n * (b + 14) / 2 + i * (b + 14) + 7, UNTEN + 9, b, 54]; };
+  const imWind = (s, x, y) => s.l.wind && s.stoff === FLAMME && y <= s.l.wind[3];
+  const laeufer = s => { const k = s.k, g = s.g; if (s.n % 5) return; const boden = (x, y) => y >= K || FEST[g[y * W + x]] === 1; if (boden(k.x, k.y)) { for (let i = 0; i < 6 && k.y > 1 && boden(k.x, k.y); i++) k.y--; } else if (!boden(k.x, k.y + 1) && g[(k.y + 1) * W + k.x] !== LAVA) { k.y++; return; } const X = k.x + 1; if (X >= W) return; let y = k.y - 3; while (y < K - 1 && !boden(X, y + 1) && g[(y + 1) * W + X] !== LAVA && y < k.y + 4) y++; k.halt = boden(X, k.y - 3) || y >= k.y + 4 || g[Math.min(K - 1, y + 1) * W + X] === LAVA || g[y * W + X] === LAVA; if (!k.halt) { k.x = X; k.y = y; } };
+  Labor.neu({
+    id: 'sand', titel: 'Körnerküche', gruppe: 'kraft', neu2: true, satz: 'Sand, Wasser, Samen und Feuer rieseln aus deiner Hand und reagieren miteinander.', tasten: [['Maus halten', 'streuen'], ['Leertaste', 'Stoff wechseln'], ['X', 'Aufgabe neu']], touch: { zeiger: true, a: 'Stoff', b: 'Neu' }, ziel: 'Wähle unten einen Stoff und streu ihn ins Bild. Löse vier kleine Aufgaben.', vorbild: 'Noita',
+    ideen: ['Du führst ein Gewächshaus auf dem Vulkan. Jede Kundin will eine Pflanze mit Eigenheit, und du leitest Lava, Regen und Dünger durch selbst gestreute Rinnen, bis die Bestellung blüht.', 'Ein Kellergewölbe für zwei: Eine Person streut, die andere läuft als Käfer durch die Körner und kann nichts tun außer rufen, was sie braucht. Der Spaß steckt im Missverständnis.', 'Ein Kochwettbewerb für Alchemisten. Alle bekommen dieselben fünf Pulver, aber keiner kennt die Regeln. Wer zuerst herausfindet, was mit was reagiert, serviert den besseren Knall.'],
+    neu() { const s = { stufe: 0, t: 0, f: new Funken(), blende: 1, wackel: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      s.t += dt; s.n++; s.f.schritt(dt); s.blende = Math.max(0, s.blende - dt * 2); s.wackel = Math.max(0, s.wackel - dt * 3); s.warn = Math.max(0, s.warn - dt); const l = s.l, g = s.g; if (e.Bn) { lade(s); s.blende = .5; return; }
+      if (e.A) { s.stoff = l.stoffe[(l.stoffe.indexOf(s.stoff) + 1) % l.stoffe.length]; Ton.spiel('tick'); } if (e.Z) l.stoffe.forEach((v, i) => { const [x, y, b, h] = knopf(s, i); if (e.zx > x && e.zx < x + b && e.zy > y - 8 && e.zy < y + h + 8) { s.stoff = v; Ton.spiel('tick'); } });
+      s.zx = e.zx; s.zy = e.zy; s.streut = false;
+      if (e.z && e.zy < UNTEN && !s.sieg) { const cx = e.zx / Q | 0, cy = e.zy / Q | 0; if (imWind(s, cx, cy)) { if (!s.warn) Ton.spiel('schlecht'); s.warn = .6; } else { s.streut = true; const n = s.stoff === SAME ? (s.n % 5 ? 0 : 1) : s.stoff === FLAMME ? 3 : 4; for (let i = 0; i < n; i++) { const x = cx + (zufall(-3, 3) | 0), y = cy + (zufall(-2, 2) | 0), j = y * W + x; if (x >= 0 && y >= 0 && x < W && y < K && g[j] === LEER) { g[j] = s.stoff; s.a[j] = s.stoff === FLAMME ? 30 : 0; } } if (s.n % 7 === 0) Ton.zisch(.05, s.stoff === WASSER ? 1500 : s.stoff === SAND ? 3200 : 700, .06); } }
+      koerner(s); wachse(s); if (s.k && !s.sieg) laeufer(s);
+      if (!s.sieg) { const [zx, zy] = l.ziel; let da = false; if (s.k) da = s.k.x >= zx - 1; else for (let y = -3; y < 5; y++) for (let x = -3; x < 4; x++) { const v = g[(zy + y) * W + zx + x]; if (l.art === 'glocke' ? v === RANKE : v === GLUT) da = true; } if (da) { s.sieg = 1.5; s.wackel = 1; s.f.stoss(zx * Q, zy * Q, FARBE.gelb, 40, 380); Ton.spiel('sieg'); } if (s.stufe === 1 && s.n % 60 === 0) { let w = s.saft >= 1 ? 1 : 0; for (let i = 0; i < N && !w; i++) if (g[i] === WASSER) w = 1; s.leer = w ? 0 : s.leer + 1; if (s.leer > 3) { Ton.spiel('schlecht'); lade(s); s.blende = 1; } } }
+      else if ((s.sieg -= dt) <= 0) { if (s.stufe === LEVEL.length - 1) { s.fertig = 'sieg'; s.meldung = `Alle vier Aufgaben in ${Math.round(s.t)} Sekunden gelöst`; } else { s.stufe++; lade(s); s.blende = 1; } }
+    },
+    male(c, s) {
+      const l = s.l, g = s.g; { const v = c.createLinearGradient(0, 0, 0, UNTEN); v.addColorStop(0, '#241c33'); v.addColorStop(1, '#3a2836'); c.fillStyle = v; c.fillRect(0, 0, B, H); }
+      if (l.wind) { const h = (l.wind[3] + 1) * Q; c.fillStyle = '#7fb4d810'; c.fillRect(0, 0, B, h); c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = (s.t * 170 + i * 131) % 1100 - 80, y = 70 + i * 53 % 220; Z.linie(c, [[x, y], [x + 46, y]], '#a8d2ee44', 4); } c.setLineDash([10, 12]); Z.linie(c, [[0, h], [B, h]], '#a8d2ee77', 3); c.setLineDash([]); }
+      const art = s.n >> 2; for (let v = 1; v < 13; v++) { let da = false; c.fillStyle = TON[v]; for (let y = 0; y < K; y++) { const z = y * W; for (let x = 0; x < W; x++) if (g[z + x] === v) { let e = x + 1; while (e < W && g[z + e] === v) e++; c.fillRect(x * Q, y * Q, (e - x) * Q + .4, Q + .4); x = e; da = true; } } if (!da) continue; c.fillStyle = KORN[v]; const lebt = v === FLAMME || v === GLUT || v === LAVA || v === WASSER; for (let i = 0; i < N; i++) if (g[i] === v && (HASH[lebt ? (i + (art >> (v === FLAMME || v === GLUT ? 0 : 2)) * 37) % N : i] === 0 || (v === WASSER && i >= W && g[i - W] === LEER))) c.fillRect(i % W * Q, (i / W | 0) * Q, Q, v === WASSER && g[i - W] === LEER ? 3 : Q); }
+      for (const p of s.spitzen) { const x = p.i % W * Q + 4, y = (p.i / W | 0) * Q + 4; Z.kreis(c, x, y, 7 + Math.sin(s.t * 6 + p.w), '#c8ff8a'); }
+      const [zx, zy] = l.ziel, X = zx * Q + 4, Y = zy * Q; c.save(); c.translate(X, Y - 30); if (l.art !== 'fahne') c.rotate(Math.sin(s.t * (s.sieg ? 22 : 2)) * (s.sieg ? .35 : .06)); const an = s.sieg > 0;
+      if (l.art === 'glocke') { Z.kreis(c, 0, 30, 46 + Math.sin(s.t * 4) * 3, FARBE.gelb + (an ? '55' : '1c')); Z.kreis(c, Math.sin(s.t * (an ? 22 : 2) + 1) * (an ? 9 : 2), 53, 8, '#a8741c'); Z.vieleck(c, [[-9, 2], [9, 2], [17, 34], [27, 48], [-27, 48], [-17, 34]], FARBE.gelb); c.fillStyle = '#fff3c0'; c.fillRect(-9, 10, 5, 26); }
+      else if (l.art === 'laterne') { Z.kreis(c, 0, 32, 54, an ? '#ffb13b66' : '#ffffff12'); Z.kasten(c, -20, 8, 40, 48, an ? '#ffd45a' : '#2b2f45', 6, '#c9a86a', 5); Z.vieleck(c, [[-26, 9], [26, 9], [0, -8]], '#c9a86a'); if (an) Z.kreis(c, 0, 36, 12, '#fff'); else Z.linie(c, [[0, 54], [0, 38]], '#e8e0d0', 4); }
+      else { Z.linie(c, [[0, 44], [0, -34]], '#e8e0d0', 5); const w = Math.sin(s.t * 5) * 5; Z.vieleck(c, [[2, -34], [46, -22 + w], [2, -8]], FARBE.gelb); } c.restore();
+      if (s.k) { const k = s.k, x = k.x * Q + 4, y = k.y * Q - 6 + Math.sin(s.t * 14) * (k.halt || s.sieg ? 0 : 1.5); for (const o of [-8, 0, 8]) Z.linie(c, [[x + o, y + 6], [x + o + Math.sin(s.t * 18 + o) * (k.halt ? 0 : 4), y + 15]], '#1c1420', 4); Z.linie(c, [[x + 8, y - 12], [x + 16, y - 24]], '#1c1420', 3); Z.wesen(c, x, y, 15, F, 1, k.halt ? 1 : 0); if (k.halt && !s.sieg) { Z.kasten(c, x - 17, y - 66, 34, 34, '#fff', 10); Z.text(c, '?', x, y - 48, 26, '#241c33'); } }
+      s.f.male(c); Z.kasten(c, 64, 6, B - 128, 40, '#15101fd8', 12); Z.text(c, s.sieg ? aus0(s) : hinweis(s), B / 2, 27, 24, s.sieg ? FARBE.gelb : '#fff'); for (let i = 0; i < 4; i++) Z.kreis(c, 18 + i % 2 * 24, 16 + (i >> 1) * 22, 7, i < s.stufe ? FARBE.gelb : i === s.stufe ? '#fff' : '#ffffff33');
+      c.fillStyle = '#15101f'; c.fillRect(0, UNTEN, B, H - UNTEN); l.stoffe.forEach((v, i) => { const [x, y, b, h] = knopf(s, i), an = v === s.stoff; Z.kasten(c, x, y, b, h, an ? '#4a3a52' : '#2a2235', 12, an ? TON[v] : '#4a4058', an ? 4 : 2); c.fillStyle = TON[v]; for (let k = 0; k < 12; k++) c.fillRect(x + 16 + k % 4 * 8, y + 16 + (k >> 2) * 8, 8, 8); c.fillStyle = KORN[v]; for (const [a, d] of [[1, 0], [3, 1], [0, 2], [2, 1]]) c.fillRect(x + 16 + a * 8, y + 16 + d * 8, 8, 8); Z.text(c, NAME[v], x + 62, y + h / 2 + 1, 26, an ? '#fff' : '#b9b0c4', 'left'); });
+      if (s.zy < UNTEN && s.zx !== undefined) { const nein = imWind(s, s.zx / Q | 0, s.zy / Q | 0); Z.kreis(c, s.zx, s.zy, s.streut ? 22 : 26, null, nein ? FARBE.schlecht : TON[s.stoff], 3); if (nein) Z.linie(c, [[s.zx - 16, s.zy + 16], [s.zx + 16, s.zy - 16]], FARBE.schlecht, 4); }
+      if (s.blende > 0) { c.globalAlpha = s.blende; Z.grund(c, '#241c33'); c.globalAlpha = 1; }
+    },
+    // Vorschau: Fahrplan aus [von, bis, Stoffknopf, x, y] in Rechenschritten je Aufgabe
+    demo(s) {
+      const n = s.n, w = Math.sin(n / 9) * 22, P = [[[10, 50, 0, 420, 380], [70, 1200, 1, 440 + w * 3, 400]], [[10, 60, 0, 440, 380], [80, 110, 1, 312, 292], [120, 150, 1, 316, 292], [170, 200, 1, 312, 292]], [[10, 190, 0, 275 + w * 2, 300], [200, 420, 1, 616 + w * 5, 300]], [[10, 50, 0, 300, 380], [70, 330, 1, 320 + w * 3, 400]]][s.stufe];
+      if (s.stufe === 3 && n > 330) { let i = -1; for (let j = 40 * W; j < N; j++) if (s.g[j] === RANKE && s.g[j - 1] === LEER) { i = j; break; } const oben = s.spitzen.some(p => s.d[p.i] < 6); if (!oben) return s.g.some(v => v === WASSER) ? { zx: 320, zy: 400 } : { zx: 320 + w * 3, zy: 400, z: s.stoff === WASSER }; if (s.stoff !== FLAMME) return { A: n % 10 === 0, zx: 300, zy: 420 }; return i < 0 ? {} : { zx: i % W * Q - 4, zy: (i / W | 0) * Q + 4, z: true }; }
+      for (const [a, b, k, x, y] of P) { if (n >= a - 8 && n < a) { const [X, Y] = knopf(s, k); return { zx: X + 30, zy: Y + 20, z: true, Z: n === a - 8 }; } if (n >= a && n < b) return { zx: x, zy: y, z: true }; } return { zx: 700, zy: 470 };
+    }
+  });
+  function aus0(s) { return ['Klingt gut!', 'Gegossen mit Feuer!', 'Rüber mit dir!', 'Es werde Licht!'][s.stufe]; }
+  function hinweis(s) { if (s.stufe === 3 && s.g.includes(GLUT)) return 'Es brennt! Läuft das Feuer bis zur Laterne?'; if (s.warn > 0) return 'Hier weht es zu stark. Zünde weiter unten an.'; if (s.stufe === 3 && s.spitzen.some(p => s.d[p.i] < 6)) return 'Jetzt die Ranke unten anzünden!'; return s.l.hilfe; }
 }
 
 {
@@ -860,6 +947,68 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
 }
 
 {
+  // Eine Befehlsfolge, viele Roboter. Wer irgendwo anstößt, bleibt stehen. Genau das braucht man.
+  const F = GRUPPEN.plan.farbe, M = 9, N = 6, Q = 62, OX = 201, OY = 44, D = [[0, -1], [1, 0], [0, 1], [-1, 0]], RF = ['#5b8fe0', '#e8694a', '#7fb04a', '#e06aa0'], GOLD = '#ffc94a';
+  // # Kiste, O Loch, S Schranke (jeden zweiten Takt offen). r = Roboter [x, y, Blick], t = Zahnräder. l = kürzeste Lösung, mit einem Suchprogramm durch alle Folgen belegt
+  const LEVEL = [
+    { h: ['Alle tun', 'dasselbe.', 'Anstoßen ist', 'erlaubt.'], m: 1, k: ['..#...#.#', '........#', '.....#...', '.#.......', '.........', '.........'], r: [[0, 4, 1], [3, 0, 1]], t: [[3, 4], [5, 0]], l: 'vvvg' },
+    { h: ['Jeder dreht', 'sich von', 'seinem Blick', 'aus.'], m: 1, k: ['.........', '......O..', '......##.', '#.#.....O', '.#.......', '..#...#..'], r: [[1, 2, 1], [5, 3, 2], [3, 5, 0]], t: [[3, 1], [6, 4], [3, 3]], l: 'lvrvvg' },
+    { h: ['Diese Folge', 'läuft zweimal', 'hintereinander.', 'Löcher meiden!'], m: 2, k: ['.O.......', '.........', '....#....', '......O..', '.O......O', '##.##....'], r: [[5, 4, 1], [4, 1, 3], [1, 2, 2]], t: [[5, 2], [6, 1], [3, 0]], l: 'lvvg' },
+    { h: ['Zu viert.', 'Kisten halten', 'den auf, der', 'warten soll.'], m: 1, k: ['.#.#.....', '.....O#..', '..#......', '.........', '..#..O...', '..#......'], r: [[4, 0, 2], [6, 5, 0], [8, 3, 3], [2, 3, 3]], t: [[6, 0], [4, 5], [8, 5], [3, 4]], l: 'lvlvrvg' },
+    { h: ['Schranken', 'öffnen jeden', 'zweiten Takt.', 'Läuft zweimal.'], m: 2, k: ['.S.O....S', '...SS....', '#......O.', '....O.S..', '.#...#.S.', '.O.......'], r: [[8, 1, 3], [4, 4, 3], [2, 2, 0]], t: [[2, 1], [2, 4], [2, 0]], l: 'vwvvg' }];
+  const zust = L => ({ R: L.r.map(([x, y, d]) => ({ x, y, d, w: d, vx: x, vy: y, vw: d, hat: false, tot: false, bums: 0 })), T: L.t.map(q => q.slice()), n: 0 });
+  const zuS = n => n % 2 === 0, wand = (L, x, y, n) => x < 0 || y < 0 || x >= M || y >= N || L.k[y][x] === '#' || (L.k[y][x] === 'S' && zuS(n));
+  const tick = (L, z, b) => {
+    for (const r of z.R) { r.vx = r.x; r.vy = r.y; r.vw = r.w; r.bums = 0; r.neu = false; } if (b === 'l' || b === 'r') for (const r of z.R) { r.w += b === 'l' ? -1 : 1; r.d = ((r.w % 4) + 4) % 4; }
+    if (b === 'g') for (const r of z.R) { if (r.hat) continue; const i = z.T.findIndex(q => q[0] === r.x && q[1] === r.y); if (i >= 0) { z.T.splice(i, 1); r.hat = r.neu = true; } }
+    if (b === 'v') { const Z2 = z.R.map(r => { const x = r.x + D[r.d][0], y = r.y + D[r.d][1]; return wand(L, x, y, z.n) ? null : [x, y]; });
+      for (let q = 0; q < 6; q++) { const weg = z.R.map((r, i) => Z2[i] && z.R.some((o, j) => j !== i && (Z2[j] ? (Z2[j][0] === Z2[i][0] && Z2[j][1] === Z2[i][1]) || (o.x === Z2[i][0] && o.y === Z2[i][1] && Z2[j][0] === r.x && Z2[j][1] === r.y) : o.x === Z2[i][0] && o.y === Z2[i][1]))); if (!weg.some(Boolean)) break; weg.forEach((w, i) => { if (w) Z2[i] = null; }); }
+      z.R.forEach((r, i) => { if (!Z2[i]) { r.bums = 1; return; } [r.x, r.y] = Z2[i]; if (L.k[r.y][r.x] === 'O') r.tot = true; }); }
+    z.n++; return z.R.some(r => r.tot) ? 'tot' : z.T.length ? '' : 'sieg';
+  };
+  const BEF = [['l', 'links'], ['v', 'vor'], ['r', 'rechts'], ['w', 'warten'], ['g', 'greifen']], PY = 514, SY = 438, bx = i => 16 + i * 146, sx = (L, i) => 386 - L.l.length * 34 + i * 68 + 34, mx = x => OX + x * Q + Q / 2, my = y => OY + y * Q + Q / 2;
+  const lade = s => { const L = LEVEL[s.stufe]; s.P = Array(L.l.length).fill(''); s.z = zust(L); s.lauf = 0; s.i = 0; s.an = 1; s.ende = 0; s.fehl = 0; s.dt = 0; };
+  const los = s => { if (!s.P.some(Boolean)) return; s.z = zust(LEVEL[s.stufe]); s.lauf = 1; s.i = 0; s.uhr = .25; s.an = 1; Ton.spiel('sprung'); };
+  const dazu = (s, b) => { if (s.lauf || s.fehl > 0) { s.lauf = 0; s.fehl = 0; s.z = zust(LEVEL[s.stufe]); } const i = s.P.indexOf(''); if (i < 0) return; s.P[i] = b; s.puls = i; s.pt = 1; Ton.ton(420 + i * 60, .07, .2); if (!s.P.includes('')) { s.start = .35; } };
+  const bild = (c, b, x, y, g, f) => { c.save(); c.translate(x, y); c.scale(g, g); if (b === 'v') { Z.linie(c, [[0, 14], [0, -12]], f, 7); Z.linie(c, [[-10, -3], [0, -14], [10, -3]], f, 7); } if (b === 'l' || b === 'r') { if (b === 'r') c.scale(-1, 1); c.beginPath(); c.arc(2, 4, 12, -Math.PI * .95, Math.PI * .4); c.strokeStyle = f; c.lineWidth = 7; c.lineCap = 'round'; c.stroke(); Z.vieleck(c, [[-20, 0], [0, 0], [-10, 14]], f); } if (b === 'w') { Z.linie(c, [[-7, -11], [-7, 11]], f, 7); Z.linie(c, [[7, -11], [7, 11]], f, 7); } if (b === 'g') { Z.linie(c, [[0, -15], [0, -5]], f, 7); Z.linie(c, [[-6, 14], [-12, 3], [0, -5], [12, 3], [6, 14]], f, 6); } c.restore(); };
+  const rad = (c, x, y, r, t, f = GOLD) => { c.save(); c.translate(x, y); c.rotate(t); for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.fillStyle = f; c.fillRect(-r * .2, -r * 1.25, r * .4, r * .5); } Z.kreis(c, 0, 0, r, f); Z.kreis(c, 0, 0, r * .4, '#5c4310'); c.restore(); };
+  const robo = (c, r, i, x, y, w, k, t, froh) => { const f = RF[i], b = w * Math.PI / 2 - Math.PI / 2; c.save(); c.translate(x, y); c.scale(k, k); c.save(); c.rotate(b); Z.kasten(c, -20, -25, 40, 11, '#1a2131', 5); Z.kasten(c, -20, 14, 40, 11, '#1a2131', 5); Z.vieleck(c, [[18, -13], [34, 0], [18, 13]], '#fff'); Z.kasten(c, -21, -19, 42, 38, f, 11, '#0003', 3); c.restore(); const u = Math.cos(b), v = Math.sin(b); for (const a of [-1, 1]) { const ex = u * 5 - v * a * 8, ey = v * 5 + u * a * 8; Z.kreis(c, ex, ey, 7, '#fff'); Z.kreis(c, ex + u * 2.5, ey + v * 2.5, 3.5, '#111'); } if (r.hat) rad(c, -u * 13, -v * 13, 9, t * 3); c.restore(); };
+  Labor.neu({
+    id: 'programm', titel: 'Alle machen mit', gruppe: 'plan', neu2: true, satz: 'Du schreibst eine einzige Befehlsfolge, und alle Roboter führen sie gleichzeitig aus. Sie muss für jeden passen.', tasten: [['Pfeile', 'vor, drehen, runter = warten'], ['Leertaste', 'greifen'], ['X', 'letzten Befehl löschen'], ['Maus', 'Befehle antippen']], touch: { zeiger: true },
+    ziel: 'Jeder Roboter soll auf ein Zahnrad fahren und es greifen. Ist die Reihe voll, laufen alle los. Tippe einen Befehl in der Reihe an, um ihn auszutauschen.', vorbild: 'Robozzle',
+    ideen: ['Du bist Tanzlehrerin für sechs Leute, die alle woanders stehen. Eine Choreografie für alle, am Ende muss trotzdem jeder vor seiner Verabredung stehen und keiner im Buffet.', 'Ein Einbruch per Funk: Der Chef kann nur einen Kanal, also hören alle drei Diebe jeden Befehl. Du rettest den einen mit einer Wand, gegen die er absichtlich läuft.', 'Zu zweit vor einem Bildschirm schreibt jeder abwechselnd einen Befehl. Die Roboter gehören je zur Hälfte beiden, und jeder will seine ins Ziel und die anderen in die Grube bringen.'],
+    pruef: { LEVEL, zust, tick },
+    neu() { const s = { stufe: 0, punkte: 0, f: new Funken(), ruck: 0, pt: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      const L = LEVEL[s.stufe]; s.f.schritt(dt); s.ruck = Math.max(0, s.ruck - dt * 3); s.pt = Math.max(0, s.pt - dt * 5); s.an = Math.min(1, s.an + dt * 4.2); s.dt += dt;
+      if (s.ende > 0) { s.ende -= dt; if (Math.random() < .35) { const r = aus(s.z.R); s.f.stoss(mx(r.x), my(r.y), aus([GOLD, ...RF]), 8, 300); } if (s.ende <= 0) { if (s.stufe + 1 >= LEVEL.length) { s.fertig = 'sieg'; s.meldung = 'Fünf Folgen, und jede hat für alle gepasst.'; } else { s.stufe++; lade(s); } } return; }
+      let d = ''; if (Math.max(Math.abs(e.x), Math.abs(e.y)) > .5) d = Math.abs(e.x) >= Math.abs(e.y) ? e.x > 0 ? 'r' : 'l' : e.y > 0 ? 'w' : 'v'; const neu = d && d !== s.alt; s.alt = d; if (neu) dazu(s, d); else if (e.A) dazu(s, 'g'); if (e.Bn) { let i = s.P.length - 1; while (i >= 0 && !s.P[i]) i--; if (i >= 0) { s.P[i] = ''; s.lauf = 0; s.fehl = 0; s.start = 0; s.z = zust(L); Ton.spiel('dreh'); } }
+      if (e.Z) { if (e.zy > PY && e.zy < PY + 76) { const i = BEF.findIndex((b, i) => e.zx > bx(i) && e.zx < bx(i) + 138); if (i >= 0) dazu(s, BEF[i][0]); else if (e.zx > 750) { if (s.lauf) { s.lauf = 0; s.z = zust(L); s.an = 1; } else { s.fehl = 0; s.start = 0; los(s); } } } else if (e.zy > SY - 4 && e.zy < SY + 68) { const i = s.P.findIndex((_, i) => Math.abs(e.zx - sx(L, i)) < 34); if (i >= 0 && s.P[i]) { s.P[i] = ''; s.lauf = 0; s.fehl = 0; s.start = 0; s.z = zust(L); s.an = 1; Ton.spiel('dreh'); } } }
+      if (s.start > 0) { s.start -= dt; if (s.start <= 0 && !s.P.includes('')) los(s); }
+      if (s.fehl > 0) { s.fehl -= dt; if (s.fehl <= 0) { s.z = zust(L); s.an = 1; } return; }
+      if (!s.lauf) return; s.uhr -= dt; if (s.uhr > 0) return; s.uhr = .4; const n = s.P.length; if (s.i >= n * L.m) { s.lauf = 0; s.fehl = 1.3; s.warum = 'Noch nicht für alle'; Ton.spiel('schlecht'); return; }
+      const b = s.P[s.i % n]; s.i++; const q = tick(L, s.z, b || 'w'); s.an = 0; if (b === 'v') Ton.ton(180, .1, .2, 'square', 240); else if (b === 'l' || b === 'r') Ton.ton(330, .1, .15, 'triangle', 420); else Ton.spiel('tick');
+      s.z.R.forEach((r, i) => { if (r.bums) { s.f.stoss(mx(r.x) + D[r.d][0] * 28, my(r.y) + D[r.d][1] * 28, '#fff', 7, 150); s.ruck = Math.max(s.ruck, .3); } if (r.neu) { s.f.stoss(mx(r.x), my(r.y), GOLD, 26, 300); Ton.spiel('gut'); } });
+      if (q === 'tot') { s.lauf = 0; s.fehl = 1.3; s.ruck = 1; s.warum = 'Da war ein Loch'; Ton.spiel('ende'); } if (q === 'sieg') { s.lauf = 0; s.ende = 1.7; s.punkte += 100; Ton.spiel('sieg'); }
+    },
+    male(c, s, t) {
+      const L = LEVEL[s.stufe], z = s.z, a = s.an, g = a * a * (3 - 2 * a), r = s.ruck * 7; Z.grund(c, '#1b2233'); c.save(); c.translate(Math.sin(t * 70) * r, Math.cos(t * 61) * r); Z.kasten(c, OX - 10, OY - 10, M * Q + 20, N * Q + 20, '#0f1420', 16, F, 4); const zu = zuS(z.n);
+      for (let y = 0; y < N; y++) for (let x = 0; x < M; x++) { const X = OX + x * Q, Y = OY + y * Q, q = L.k[y][x]; Z.kasten(c, X + 1, Y + 1, Q - 2, Q - 2, (x + y) % 2 ? '#d9dfeb' : '#cdd5e4', 6); if (q === '#') { Z.kasten(c, X + 4, Y + 8, Q - 8, Q - 10, '#7a5a34', 7); Z.kasten(c, X + 4, Y + 3, Q - 8, Q - 12, '#b98a52', 7, '#7a5a34', 3); Z.linie(c, [[X + 13, Y + 12], [X + Q - 13, Y + Q - 18]], '#8d673a', 5); } if (q === 'O') { Z.kreis(c, X + Q / 2, Y + Q / 2, 25, '#0a0d15', '#8791a6', 4); Z.kreis(c, X + Q / 2, Y + Q / 2 + 5, 17, '#000'); } if (q === 'S') { const h = zu ? 1 : .16; Z.kasten(c, X + 3, Y + 3, Q - 6, Q - 6, null, 6, '#c0392b', 3); c.save(); c.beginPath(); c.rect(X + 5, Y + Q / 2 - 24 * h, Q - 10, 48 * h); c.clip(); c.fillStyle = '#fff'; c.fillRect(X, Y, Q, Q); for (let i = -2; i < 5; i++) Z.linie(c, [[X + i * 22 - 10, Y + Q], [X + i * 22 + 30, Y]], '#d9432f', 10); c.restore(); } }
+      for (const [x, y] of z.T) { Z.kreis(c, mx(x), my(y), 25, '#ffc94a55'); rad(c, mx(x), my(y), 15, t); }
+      z.R.forEach((q, i) => { const bu = q.bums ? Math.sin(Math.min(1, a) * Math.PI) * 9 : 0, k = q.tot ? 1 - g * .75 : q.neu ? 1 + Math.sin(a * Math.PI) * .3 : 1; robo(c, q, i, mx(misch(q.vx, q.x, g)) + D[q.d][0] * bu, my(misch(q.vy, q.y, g)) + D[q.d][1] * bu - (s.ende > 0 ? Math.abs(Math.sin(t * 9 + i)) * 12 : 0), misch(q.vw, q.w, g), k, t); });
+      Z.text(c, `Level ${s.stufe + 1}`, 95, 64, 32, '#fff'); Z.text(c, 'von 5', 95, 96, 24, '#9fb3d8'); L.h.forEach((q, i) => Z.text(c, q, 95, 160 + i * 31, 24, '#cfd9ee'));
+      z.R.forEach((q, i) => { const y = 84 + i * 82; Z.kasten(c, 784, y - 34, 160, 68, q.hat ? '#2f5a3c' : '#262f45', 12, q.hat ? '#7fd08a' : '#3d4a68', 3); robo(c, { hat: false }, i, 822, y, 1, .95, t); if (q.hat) rad(c, 900, y, 15, t * 2); else { Z.kreis(c, 900, y, 15, null, '#5d6c90', 4); } });
+      // Befehlsreihe
+      const n = s.P.length, akt = s.lauf && s.i ? (s.i - 1) % n : -1; Z.kasten(c, sx(L, 0) - 42, SY - 2, n * 68 + 16, 72, '#0f1420', 14, s.fehl > 0 ? FARBE.schlecht : '#3d4a68', 3); s.P.forEach((b, i) => { const x = sx(L, i), q = i === s.puls ? s.pt * 6 : 0; Z.kasten(c, x - 29 - q / 2, SY + 5 - q / 2, 58 + q, 58 + q, i === akt ? GOLD : b ? F : '#1d2536', 11, b ? null : '#46557a', 3); if (b) bild(c, b, x, SY + 34, 1.15, i === akt ? '#2a2107' : '#fff'); });
+      if (L.m > 1) Z.text(c, s.lauf && s.i ? `Runde ${Math.min(L.m, Math.floor((s.i - 1) / n) + 1)} von ${L.m}` : `läuft ${L.m} mal`, 846, SY + 34, 26, GOLD);
+      BEF.forEach(([b, w], i) => { Z.kasten(c, bx(i), PY + 5, 138, 74, '#0c111c', 14); Z.kasten(c, bx(i), PY, 138, 74, '#34436a', 14, '#6d86bd', 3); bild(c, b, bx(i) + 69, PY + 25, .95, '#fff'); Z.text(c, w, bx(i) + 69, PY + 58, 22, '#dfe7f7'); }); const v = s.P.some(Boolean); Z.kasten(c, 752, PY, 192, 74, s.lauf ? '#b0452f' : v ? '#3f8f54' : '#2a3347', 14, s.lauf ? '#ffb09c' : v ? '#a5e8b2' : '#46557a', 4); Z.text(c, s.lauf ? 'Halt' : 'Los', 848, PY + 38, 32, v ? '#fff' : '#77839c');
+      if (s.fehl > 0 || s.ende > 0) { Z.kasten(c, 300, 204, 360, 66, '#0f1420ee', 16, s.ende > 0 ? '#7fd08a' : FARBE.schlecht, 4); Z.text(c, s.ende > 0 ? 'Passt für alle!' : s.warum, 480, 238, 32, '#fff'); } s.f.male(c); c.restore();
+    },
+    demo(s) { const l = LEVEL[s.stufe].l, i = s.P.indexOf(''); if (s.ende > 0 || i < 0 || s.lauf || s.dt < 1.2) return {}; s.dw = (s.dw || 0) + 1; const k = BEF.findIndex(b => b[0] === l[i]), o = { zx: bx(k) + 69, zy: PY + 40 }; return s.dw % 28 === 0 ? { ...o, Z: true, z: true } : o; }
+  });
+}
+
+{
   // Schaltplan: Leitungen von Schaltern über Bausteine zu Lampen. Die Karten unten zeigen, was in jedem Fall leuchten soll.
   const GB = 132, GH = 84, LEVEL = [
     { name: 'Der Tresor', text: 'Die Lampe leuchtet nur, wenn beide Schlüssel stecken.', E: ['Schlüssel A', 'Schlüssel B'], G: [['UND', 480, 185], ['ODER', 480, 335]], A: [['Tresor', '#ffd34d']], soll: ([a, b]) => [a && b], loes: [0, 1, -1, -1, 2] },
@@ -963,6 +1112,99 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
       if (s.h) { Z.kreis(c, s.h.x, s.h.y, s.h.z ? 11 : 15, '#ffffff90', '#1d2c55', 3); }
     },
     demo(s) { const h = s.h || (s.h = { x: 480, y: 330, P: [], z: false }); if (!h.P.length) { let paar = null; for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) { const a = s.K[i], b = s.K[j]; if (i !== j && a && b && a.a === b.a && a.l === b.l && a.l < 6 && (!paar || a.l < s.K[paar[0]].l)) paar = [i, j]; } if (paar) h.P.push([cx(paar[0]), cy(paar[0]), 0], [cx(paar[1]), cy(paar[1]), 1], [cx(paar[1]), cy(paar[1]), 0]); else if (s.zucker >= s.preis && s.K.some(k => !k)) h.P.push([112, 300, 0], [112, 300, 1], [112, 300, 0]); } return hand(s, 13); }
+  });
+}
+
+{
+  // Vier Würfel je Zug, Geräte mit Bedingungen. Der Gegner zeigt seinen nächsten Zug vorher.
+  const F = GRUPPEN.plan.farbe, MS = '#e0a84a', ROT = '#ff6b57', KW = 148, KH = 176, KY = 252, WY = 506, WG = 76;
+  const G = {
+    hammer: { n: 'Hammer', r: 'gerade', w: 'Hieb = Augen', k: 1, p: a => a % 2 === 0, f: (s, [a]) => hieb(s, a) },
+    schild: { n: 'Schild', r: 'höchstens 3', w: 'Schutz + 3', k: 1, p: a => a <= 3, f: (s, [a]) => { s.schutz += a + 3; zahl(s, 150, 120, '+' + (a + 3), '#8fc4ff'); Ton.ton(240, .2, .25, 'square', 330); } },
+    presse: { n: 'Presse', r: 'ein Paar', w: 'Augen mal 3', k: 2, p: (a, b) => b === undefined || a === b, f: (s, [a]) => hieb(s, a * 3) },
+    waage: { n: 'Waage', r: 'zusammen 7', w: 'Hieb 10', k: 2, p: (a, b) => b === undefined || a + b === 7, f: s => hieb(s, 10) },
+    wender: { n: 'Wender', r: 'jeder', w: 'dreht um', k: 1, p: () => true, f: (s, [a], x) => { neuW(s, 7 - a, x); Ton.spiel('dreh'); } },
+    spalter: { n: 'Spalter', r: 'ab 2', w: 'macht zwei', k: 1, p: a => a > 1, f: (s, [a], x) => { neuW(s, a >> 1, x - 20); neuW(s, a - (a >> 1), x + 20); Ton.spiel('treffer'); } },
+    bremse: { n: 'Bremse', r: 'mindestens 5', w: 'bremst um 6', k: 1, p: a => a > 4, f: s => { s.brems += 6; zahl(s, 700, 90, 'langsamer', '#8fc4ff'); Ton.ton(500, .3, .25, 'sawtooth', 120); } },
+    stachel: { n: 'Stachel', r: 'ungerade', w: 'Hieb + 2', k: 1, p: a => a % 2 === 1, f: (s, [a]) => hieb(s, a + 2) },
+    kessel: { n: 'Kessel', r: 'jeder', w: '', k: 1, p: () => true, f: (s, [a]) => { s.dampf += a; Ton.zisch(.2, 700, .25, 1600); if (s.dampf >= 12) { s.dampf -= 12; hieb(s, 16); } } }
+  };
+  const FEIND = [
+    { n: 'Schrottkäfer', hp: 26, f: '#7fb04a', z: [['h', 7], ['h', 10], ['p', 5]] },
+    { n: 'Dampfbulle', hp: 54, f: '#e8694a', z: [['h', 11], ['p', 8], ['h', 15], ['h', 9]] },
+    { n: 'Der Automat', hp: 70, f: '#8f7be8', z: [['h', 12], ['k', 1], ['h', 17], ['p', 8], ['h', 13]] }];
+  const zahl = (s, x, y, t, f) => s.Z.push({ x, y, t, f, l: 1.1 });
+  const hieb = (s, n) => { const w = Math.min(s.fp, n); s.fp -= w; n -= w; s.fhp = Math.max(0, s.fhp - n); s.ruck = Math.min(1.4, .4 + n / 14); s.stoss = 1; zahl(s, 700 + zufall(-40, 40), 100, n ? '-' + n : 'Panzer', n ? '#ffd98a' : '#cfd6e4'); s.f.stoss(700, 140, FEIND[s.stufe].f, 8 + n * 2, 260 + n * 14); Ton.spiel(n > 8 ? 'knall' : 'treffer'); };
+  const neuW = (s, v, x) => s.W.push({ v, x, y: KY + 60, r: .4, g: null });
+  const wurf = s => { s.W = []; for (let i = 0; i < 4 - s.klau; i++) s.W.push({ v: 1 + (Math.random() * 6 | 0), x: 100 + i * 100, y: 680, r: .55, g: null }); s.klau = 0; s.schutz = 0; s.brems = 0; s.D.forEach(d => { d.zu = false; d.L = []; }); s.wahl = null; s.zieh = false; s.phase = 'zug'; s.plan = null; s.warte = 0; Ton.zisch(.18, 1500, .25, 500); };
+  const gegner = s => { const q = FEIND[s.stufe]; s.fhp = q.hp; s.fp = 0; s.fz = 0; s.klau = 0; s.dampf = 0; s.start = s.hp; wurf(s); };
+  const kx = (s, i) => B / 2 - (s.D.length * (KW + 8) - 8) / 2 + i * (KW + 8);
+  const ruhe = s => s.W.filter(w => !w.g), wx = (s, i, n) => 58 + i * Math.min(92, 640 / Math.max(1, n)) ;
+  const darf = (d, w) => !d.zu && !d.L.includes(w) && G[d.g].p(w.v, d.L[0]?.v);
+  const lege = (s, w, d) => {
+    if (!darf(d, w)) { Ton.spiel('schlecht'); d.nein = .35; return false; }
+    const i = s.D.indexOf(d), x = kx(s, i) + KW / 2; if (w.g) return false; w.g = d; d.L.push(w); s.wahl = null;
+    if (d.L.length >= G[d.g].k) { const V = d.L.map(q => q.v); s.W = s.W.filter(q => !d.L.includes(q)); d.L = []; if (d.g !== 'kessel') d.zu = true; d.puls = 1; s.f.stoss(x, KY + 80, MS, 16, 240); G[d.g].f(s, V, x); } else Ton.spiel('tick'); return true;
+  };
+  const inK = (e, x, y, w, h) => e.zx > x && e.zx < x + w && e.zy > y && e.zy < y + h;
+  const ende = s => { if (s.phase !== 'zug') return; s.phase = 'feind'; s.warte = .75; s.wahl = null; Ton.spiel('dreh'); };
+  const wuerfel = (c, x, y, g, v, an) => { c.save(); c.translate(x, y); const r = g / 2; Z.kasten(c, -r, -r + 5, g, g, '#0008', g * .2); Z.kasten(c, -r, -r, g, g, an ? '#fff6d8' : '#f1ece0', g * .2, an ? '#ffc94a' : '#b9ad92', an ? 5 : 3); const q = g * .26, P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] }[v]; for (const [a, b] of P) Z.kreis(c, a * q, b * q, g * .095, '#26304a'); c.restore(); };
+  const karte = (c, s, g, x, y, d, t, w) => {
+    const q = G[g], ok = d && w && darf(d, w), zu = d && d.zu, dx = d?.nein > 0 ? Math.sin(t * 60) * 6 : 0, y2 = y - (d?.puls || 0) * 14; x += dx; Z.kasten(c, x, y2 + 6, KW, KH, '#0007', 14); Z.kasten(c, x, y2, KW, KH, zu ? '#1b2a45' : '#2a4470', 14, ok ? '#ffc94a' : zu ? '#2d4166' : F, ok ? 6 : 3); c.globalAlpha = zu ? .45 : 1;
+    for (const a of [12, KW - 12]) for (const b of [12, KH - 12]) Z.kreis(c, x + a, y2 + b, 4, MS); Z.text(c, q.n, x + KW / 2, y2 + 24, 25, MS); const sx = q.k > 1 ? [-37, 37] : [0]; sx.forEach((u, i) => { Z.kasten(c, x + KW / 2 + u - 27, y2 + 44, 54, 54, '#101b30', 9, ok ? '#ffc94a' : '#5f7fb4', 3); if (q.k > 1 && !d?.L[i]) Z.text(c, i ? g === 'waage' ? '+' : '=' : '', x + KW / 2, y2 + 71, 24, '#9fb8e4'); });
+    if (g === 'kessel') { const v = d ? s.dampf : 0; Z.kasten(c, x + 14, y2 + 104, KW - 28, 10, '#101b30', 5); if (v) Z.kasten(c, x + 14, y2 + 104, (KW - 28) * v / 12, 10, ROT, 5); Z.text(c, `noch ${12 - v}`, x + KW / 2, y2 + 129, 22, '#fff'); Z.text(c, 'dann Hieb 16', x + KW / 2, y2 + 154, 22, '#ffd98a'); }
+    else { Z.text(c, q.r, x + KW / 2, y2 + 120, 23, '#fff'); Z.text(c, q.w, x + KW / 2, y2 + 149, 22, '#ffd98a'); } c.globalAlpha = 1;
+    if (d) d.L.forEach((w, i) => wuerfel(c, x + KW / 2 + sx[i], y2 + 71, 48, w.v));
+  };
+  const balken = (c, x, y, w, v, m, f, p) => { Z.kasten(c, x, y, w, 28, '#0b1322', 9); if (v > 0) Z.kasten(c, x, y, Math.max(12, w * v / m), 28, f, 9); Z.kasten(c, x, y, w, 28, null, 9, p ? '#cfe2ff' : '#35507e', p ? 5 : 3); Z.text(c, `${Math.ceil(v)} von ${m}`, x + w / 2, y + 15, 22, '#fff'); if (p) { Z.kreis(c, x + w + 14, y + 14, 21, '#35507e', '#cfe2ff', 4); Z.text(c, p, x + w + 14, y + 15, 24, '#fff'); } };
+  Labor.neu({
+    id: 'wuerfelwerk', titel: 'Würfelwerk', gruppe: 'plan', neu2: true, satz: 'Vier Würfel, lauter wählerische Geräte. Steck jeden dahin, wo er am meisten anrichtet.', tasten: [['Maus', 'Würfel ins Gerät ziehen oder antippen'], ['Leertaste', 'Zug beenden']], touch: { zeiger: true },
+    ziel: 'Jedes Gerät nimmt nur bestimmte Augen und läuft einmal je Zug. Über dem Gegner steht, was er gleich tut. Besiege alle drei.', vorbild: 'Dicey Dungeons',
+    ideen: ['Du bist der Nachtkoch einer Imbissbude. Die Würfel sind Zutaten, die Geräte Pfannen und Fritteusen, und jeder Gast nennt vorher, worüber er sich gleich beschwert.', 'Ein Raumschiff zu zweit: Beide werfen offen, aber es gibt nur einen Satz Geräte. Wer die Sechs in den Antrieb steckt, nimmt sie dem anderen aus dem Schild weg.', 'Eine Fälscherwerkstatt, in der du die Würfel selbst umbaust. Du feilst Augen ab und malst welche dazu, bis deine Würfel genau zu deinen Maschinen passen und kein Prüfer es merkt.'],
+    neu() { const s = { stufe: 0, punkte: 0, hp: 32, D: ['hammer', 'schild', 'presse', 'waage'].map(g => ({ g, L: [], zu: false, puls: 0, nein: 0 })), f: new Funken(), Z: [], ruck: 0, stoss: 0, au: 0, zx: 480, zy: 300 }; gegner(s); return s; },
+    schritt(s, e, dt) {
+      s.f.schritt(dt); s.ruck = Math.max(0, s.ruck - dt * 3); s.stoss = Math.max(0, s.stoss - dt * 4); s.au = Math.max(0, s.au - dt * 3); s.zx = e.zx; s.zy = e.zy; for (const z of s.Z) { z.l -= dt; z.y -= 45 * dt; } s.Z = s.Z.filter(z => z.l > 0); for (const d of s.D) { d.puls = Math.max(0, d.puls - dt * 4); d.nein = Math.max(0, d.nein - dt); }
+      const R = ruhe(s); R.forEach((w, i) => { if (w.r > 0) w.r -= dt; if (s.zieh && w === s.wahl) { w.x = e.zx; w.y = e.zy; } else { w.x += (wx(s, i, R.length) - w.x) * Math.min(1, dt * 14); w.y += (WY - (w === s.wahl ? 14 : 0) - w.y) * Math.min(1, dt * 14); } });
+      if (s.phase === 'wahl') { if (e.Z) s.A.forEach((g, i) => { if (inK(e, 200 + i * 206, 250, KW, KH)) { s.D.push({ g, L: [], zu: false, puls: 1, nein: 0 }); s.stufe++; s.hp = Math.min(32, s.hp + 14); Ton.spiel('gut'); s.f.stoss(274 + i * 206, 330, MS, 30, 320); gegner(s); } }); return; }
+      if (s.phase === 'tot') { s.warte -= dt; if (Math.random() < .3) s.f.stoss(700 + zufall(-60, 60), 140 + zufall(-50, 50), aus([MS, ROT, '#fff']), 6, 300); if (s.warte <= 0) { if (s.stufe === 2) { s.fertig = 'sieg'; s.meldung = 'Alle drei Maschinen stehen still.'; } else { s.phase = 'wahl'; s.demoT = 0; const P = ['wender', 'spalter', 'bremse', 'stachel', 'kessel'].filter(g => !s.D.some(d => d.g === g)); s.A = []; while (s.A.length < 3 && P.length) s.A.push(P.splice(Math.random() * P.length | 0, 1)[0]); } } return; }
+      if (s.phase === 'ko') { s.warte -= dt; if (s.warte <= 0) { s.hp = Math.max(30, s.start); gegner(s); } return; }
+      if (s.fhp <= 0) { s.phase = 'tot'; s.warte = 1.2; s.punkte += 100; s.wahl = null; s.zieh = false; Ton.spiel('sieg'); return; }
+      if (s.phase === 'feind') { s.warte -= dt; if (s.warte <= 0) {
+        const q = FEIND[s.stufe], [a, n] = q.z[s.fz % q.z.length]; s.fz++; if (a === 'h') { const m = Math.max(0, n - s.brems), w = Math.max(0, m - s.schutz); s.hp = Math.max(0, s.hp - w); s.fst = 1; s.au = w ? 1 : 0; s.ruck = w ? 1 : .3; zahl(s, 150, 110, w ? '-' + w : 'abgewehrt', w ? ROT : '#8fc4ff'); s.f.stoss(150, 150, w ? ROT : '#8fc4ff', 24, 300); Ton.spiel(w ? 'knall' : 'gut'); } else if (a === 'p') { s.fp += n; zahl(s, 700, 90, '+' + n, '#cfe2ff'); Ton.ton(200, .2, .25, 'square', 300); } else { s.klau = 1; zahl(s, 700, 90, 'Meiner!', '#ffd98a'); Ton.spiel('schlecht'); }
+        if (s.hp <= 0) { s.phase = 'ko'; s.warte = 1.6; Ton.spiel('ende'); } else { s.phase = 'neu'; s.warte = .7; } } return; }
+      if (s.phase === 'neu') { s.warte -= dt; s.fst = Math.max(0, (s.fst || 0) - dt * 3); if (s.warte <= 0) wurf(s); return; }
+      // Zug des Menschen
+      if (e.A || (e.Z && inK(e, 742, 462, 202, 88))) return ende(s);
+      if (e.Z) { const w = R.find(w => Math.abs(w.x - e.zx) < 45 && Math.abs(w.y - e.zy) < 48), i = s.D.findIndex((d, i) => inK(e, kx(s, i), KY, KW, KH)); if (w) { s.wahl = w; s.zieh = true; s.ax = e.zx; s.ay = e.zy; Ton.spiel('tick'); } else if (i >= 0) { const d = s.D[i]; if (s.wahl) lege(s, s.wahl, d); else if (d.L.length) { d.L[0].g = null; d.L = []; Ton.spiel('dreh'); } } else s.wahl = null; }
+      if (s.zieh && !e.z && !e.Z) { s.zieh = false; const i = s.D.findIndex((d, i) => inK(e, kx(s, i), KY - 20, KW, KH + 40)); if (s.wahl && i >= 0) lege(s, s.wahl, s.D[i]); else if (s.wahl && Math.hypot(e.zx - s.ax, e.zy - s.ay) > 30) s.wahl = null; }
+      if (!s.W.length) { s.warte += dt; if (s.warte > .6) ende(s); } else s.warte = 0;
+    },
+    male(c, s, t) {
+      const q = FEIND[s.stufe], r = s.ruck * 7; Z.grund(c, '#13213a'); Z.raster(c, 40, '#6fa0ea1c'); c.save(); c.translate(Math.sin(t * 71) * r, Math.cos(t * 63) * r); Z.kasten(c, -20, 236, 1000, 208, '#0e1930');
+      // Held mit Helm
+      const hx = 150 + s.stoss * 46, hy = 140 + Math.sin(t * 2.4) * 3; Z.kreis(c, 150, 190, 40, '#0004'); Z.wesen(c, hx, hy, 42, s.au > .3 ? ROT : F, 1, 0); c.beginPath(); c.arc(hx, hy - 12, 43, Math.PI, TAU); c.closePath(); c.fillStyle = MS; c.fill(); Z.kasten(c, hx - 50, hy - 17, 104, 10, '#c48c30', 5); Z.kreis(c, hx, hy - 38, 9, '#fff6d8', '#8a6526', 3); if (s.schutz) { Z.kasten(c, hx + 50, hy - 12, 32, 50, '#35507e', 10, '#cfe2ff', 4); }
+      balken(c, 40, 198, 220, s.hp, 32, '#3f9a5a', s.schutz);
+      // Gegner
+      if (s.phase !== 'wahl') { const tot = s.phase === 'tot', fx = 700 - (s.fst || 0) * 60 + s.stoss * 14, fy = 130 + Math.sin(t * 3) * 4 + (tot ? (1.2 - s.warte) * 40 : 0), R = 52 + s.stufe * 4; c.globalAlpha = tot ? klemm(s.warte, 0, 1) : 1;
+        if (s.stufe === 0) for (const a of [-1, 1]) for (let i = 0; i < 3; i++) Z.linie(c, [[fx + a * 34, fy + 6 + i * 14], [fx + a * 66, fy - 4 + i * 18], [fx + a * 74, fy + 20 + i * 14]], '#4c6e2a', 7); if (s.stufe === 1) for (const a of [-1, 1]) Z.linie(c, [[fx + a * 38, fy - 34], [fx + a * 68, fy - 46], [fx + a * 66, fy - 74]], '#f1ece0', 11); if (s.stufe === 2) { Z.kasten(c, fx - 66, fy - 58, 132, 124, '#5b4a9c', 18, '#b9aaf2', 5); Z.linie(c, [[fx, fy - 58], [fx, fy - 76]], '#b9aaf2', 6); Z.kreis(c, fx, fy - 80, 9, Math.sin(t * 6) > 0 ? ROT : '#7a2c22'); }
+        Z.wesen(c, fx, fy, R, s.stoss > .5 ? '#fff' : q.f, -1, .1); for (const v of [-1, 1]) Z.linie(c, [[fx + v * 34 - 6, fy - 32], [fx + v * 8 - 6, fy - 22]], '#1a1016', 6); Z.linie(c, [[fx - 26, fy + 25], [fx - 14, fy + 19], [fx - 2, fy + 25], [fx + 10, fy + 19]], '#1a1016', 5); c.globalAlpha = 1; balken(c, 590, 198, 220, s.fhp, q.hp, '#c0483a', s.fp); Z.text(c, q.n, 575, 213, 24, '#cfd9ee', 'right');
+        const [a, n] = q.z[s.fz % q.z.length]; if (['zug', 'feind'].includes(s.phase)) { const w = a === 'h' ? Math.max(0, n - s.brems) : n, bl = s.phase === 'feind' ? 1 + Math.sin(t * 25) * .06 : 1; c.save(); c.translate(440, 104); c.scale(bl, bl); Z.kasten(c, -140, -50, 280, 100, '#f1ece0', 18); Z.vieleck(c, [[136, -18], [172, 8], [136, 18]], '#f1ece0'); Z.text(c, a === 'h' ? 'Gleich greife ich an' : a === 'p' ? 'Gleich panzere ich mich' : 'Gleich klaue ich dir', 0, -26, 23, '#26304a'); Z.text(c, a === 'k' ? 'einen Würfel' : a === 'h' ? `${w} Schaden` : `+${w} Panzer`, 0, 15, a === 'k' ? 32 : 40, a === 'h' ? '#c0342a' : '#35507e'); c.restore(); } }
+      const zw = s.wahl; if (s.phase === 'wahl') { Z.kasten(c, 0, 0, 0, 0, null); Z.text(c, 'Such dir ein neues Gerät aus', 540, 110, 36, MS); Z.text(c, `Nächster Gegner: ${FEIND[s.stufe + 1].n}. Du ruhst dich aus, +14.`, 590, 160, 24, '#cfd9ee'); s.A.forEach((g, i) => karte(c, s, g, 200 + i * 206, 250 + Math.sin(t * 3 + i) * 4, null, t)); }
+      else { s.D.forEach((d, i) => karte(c, s, d.g, kx(s, i), KY, d, t, zw)); }
+      if (['zug', 'feind'].includes(s.phase)) { const W = ruhe(s); for (const w of W) if (w !== zw) wuerfel(c, w.x, w.y, WG, w.r > 0 ? 1 + (Math.random() * 6 | 0) : w.v); const an = !W.some(w => s.D.some(d => darf(d, w))), p = an ? Math.sin(t * 7) * 3 : 0; Z.kasten(c, 742 - p, 462 - p, 202 + p * 2, 88 + p * 2, s.phase === 'feind' ? '#22314f' : an ? '#d98a2a' : '#35507e', 16, an ? '#ffe0a0' : '#7fa4dc', 4); Z.text(c, 'Zug beenden', 843, 507, 28, '#fff'); if (zw) wuerfel(c, zw.x, zw.y, WG + 6, zw.v, true); }
+      Z.text(c, s.phase === 'ko' ? 'Umgefallen. Gleich noch mal gegen denselben.' : s.phase === 'tot' ? 'Zerlegt!' : s.phase === 'wahl' ? 'Antippen genügt' : zw ? 'Gelb leuchtet, wo er passt' : s.phase === 'zug' && ruhe(s).length ? 'Zieh einen Würfel in ein Gerät' : '', s.phase === 'wahl' ? 480 : 360, 576, 24, s.phase === 'ko' ? '#ff9a8c' : '#9fb8e4');
+      for (const z of s.Z) { c.globalAlpha = Math.min(1, z.l * 2); Z.text(c, z.t, z.x + 3, z.y + 3, 42, '#000a'); Z.text(c, z.t, z.x, z.y, 42, z.f); } c.globalAlpha = 1; s.f.male(c); c.restore();
+    },
+    demo(s) {
+      if (s.phase === 'wahl') { s.demoT = (s.demoT || 0) + 1; return s.demoT > 80 ? { zx: 274, zy: 330, Z: true, z: true } : { zx: 480, zy: 520 }; } if (s.phase !== 'zug') return { zx: 480, zy: 580 };
+      if (!s.plan) {
+        const W = ruhe(s), K = [], q = FEIND[s.stufe], [a, n] = q.z[s.fz % q.z.length], not = a === 'h' ? Math.max(0, n - s.brems - s.schutz) : 0; if (W.some(w => w.r > 0)) return {};
+        for (const d of s.D) if (!d.zu) for (const w of W) { if (!G[d.g].p(w.v, d.L[0]?.v)) continue; if (G[d.g].k > 1 && !d.L.length) { for (const v of W) if (v !== w && G[d.g].p(v.v, w.v)) K.push([d.g === 'waage' ? 5 : w.v * 1.5, [[w, d], [v, d]]]); continue; } const g = d.g; K.push([d.L.length ? 9 : g === 'hammer' ? w.v : g === 'stachel' ? w.v + 2 : g === 'schild' ? Math.min(not, w.v + 3) * .95 : g === 'bremse' ? Math.min(not, 6) : g === 'spalter' ? w.v > 3 ? 1.6 : .3 : g === 'kessel' ? w.v + s.dampf >= 12 ? 12 : 1.2 : .4, [[w, d]]]); }
+        K.sort((a, b) => b[0] - a[0]); s.plan = { L: K.length && K[0][0] > 0 ? K[0][1] : [], t: 0, n: 0 };
+      }
+      const p = s.plan; p.t++; const l = p.L[p.n]; if (!l) { if (p.t < 26) return { zx: 843, zy: 540 }; s.plan = null; return { zx: 843, zy: 506, Z: true, z: true }; }
+      const [w, d] = l, zx = kx(s, s.D.indexOf(d)) + KW / 2, zy = KY + 80; if (p.t < 12) return { zx: w.x, zy: w.y }; if (p.t === 12) { p.x = w.x; p.y = w.y; return { zx: w.x, zy: w.y, Z: true, z: true }; } const k = klemm((p.t - 12) / 22, 0, 1), f = k * k * (3 - 2 * k), o = { zx: misch(p.x, zx, f), zy: misch(p.y, zy, f) }; if (p.t < 36) return { ...o, z: true }; p.t = 0; p.n++; if (p.n >= p.L.length) s.plan = null; return { ...o, L: true };
+    }
   });
 }
 
@@ -1152,6 +1394,137 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
     // Lösung vom Suchprogramm: je Zeichen ein Tastengriff von acht Rechenschritten
     demo(s) { if (s.pause > 0) return {}; const l = LEVEL[s.stufe], z = l.loes[Math.floor(s.i / 8)], neu = s.i % 8 === 0; return z ? { x: 'lL'.includes(z) ? -1 : 'rR'.includes(z) ? 1 : 0, y: 'LRH'.includes(z) ? -1 : 0, A: neu && z === 'g', Bn: neu && z === 'k' } : {}; }
   });
+}
+
+{
+  // Zwei Welten in einem Bild: Für die schwarze Figur ist Weiß Luft, für die weiße ist Schwarz Luft. Umgestülpt zieht die Schwerkraft nach oben.
+  const Q = 40, W = 24, R = 14, OY = 40, BW = 13, BH = 15, F = GRUPPEN.raum.farbe, HELL = '#f3efe6', DUNKEL = '#101216', G = 1700, SPR = 560, TEMPO = 235;
+  // . weiß, # schwarz, ^ Stacheln im Weißen, v Stacheln im Schwarzen, k und K Schlüssel im Weißen und im Schwarzen, D Tür
+  const LEVEL = [
+    { t: 'Zu hoch zum Springen. Stülp dich um, dann ist die Wand ein Schacht.', k: [...Array(5).fill('.'.repeat(24)), ...Array(5).fill('.........######.........'), 'S........######.......D.', ...Array(3).fill('#'.repeat(24))] },
+    { t: 'Kopfüber springst du nach unten, über den Schacht hinweg.', k: ['.......vv.......vv......', ...Array(9).fill('.......##.......##......'), 'S......##..^^^^.##....D.', '#########v##############', '#'.repeat(24), '#'.repeat(24)] },
+    { t: 'Zwei Schlüssel: einer im Weißen, einer im Schwarzen.', k: ['........................', '........................', '..........k.............', '........................', '.....########......##...', '.....########......##...', '.....#####K##......##...', '.....##............##...', '.....##............##...', '.....##......^^....##...', 'S....##.....####...##.D.', '##########vv############', '########################', '########.........#######'] },
+    { t: 'Und jetzt alles zusammen.', k: ['...........vv...........', '...........##...........', '...........##.......k...', '..k........##...........', '...........##.....#####.', '.####......##.....#####.', '.####......##.....##K##.', '...##......##.....##....', '...##......##.....##....', '...##......##...^^##....', 'S..##..^^^.##...####..D.', '#######v######v#########', '########################', '#####......##########...'] }];
+  const LOES = ['rrrrrrrrrrrrrrurrrrrrrrrrurrrrrrrrrrrrr', 'rrrrrrrrrrurrRrrrrrrrrrrrrrrRrrrrrrrrru', 'rruRrrrrrrrrrrRrrrrrruLrrrrrrrrrruRrrrrrrur', 'uRrrrrrrrlluLrrrrrrrlouRrrrrrrrrRrrrrrrrrrrrrrrrruRrrrrrrrll'];
+  const feld = (L, x, y) => x < 0 || y < 0 || x >= W || y >= R ? null : L.k[y][x], schwarz = q => q === '#' || q === 'v' || q === 'K', fest = (L, pol, x, y) => { const q = feld(L, x, y); return q === null || (pol > 0 ? schwarz(q) : !schwarz(q)); };
+  const frei = (L, pol, x, y) => { for (let b = Math.floor((y - BH + .01) / Q); b <= Math.floor((y + BH - .01) / Q); b++) for (let a = Math.floor((x - BW + .01) / Q); a <= Math.floor((x + BW - .01) / Q); a++) if (fest(L, pol, a, b)) return false; return true; };
+  const anfang = L => { const y = L.k.findIndex(z => z.includes('S')), x = L.k[y].indexOf('S'); return { x: x * Q + 20, y: (y + 1) * Q - BH, vy: 0, pol: 1, bo: 1, puf: 0, m: 0, vx: 0 }; };
+  // Ein Rechenschritt, ändert p. Gibt Ereignis zurück: um, nein, sprung, land, tot, k0, k1, tor
+  const tick = (L, p, x, spr, um) => {
+    const dt = 1 / 60; let er = ''; p.puf = spr ? .1 : Math.max(0, p.puf - dt); p.vx = x * TEMPO;
+    if (um) { er = 'nein'; if (p.bo === 1) { const ny = p.y + p.pol * 2 * BH; for (const d of [0, 6, -6, 12, -12, 18, -18, 24, -24]) if (frei(L, -p.pol, p.x + d, ny)) { p.x += d; p.y = ny; p.pol = -p.pol; p.vy = 0; er = 'um'; break; } } }
+    const nx = p.x + p.vx * dt; if (frei(L, p.pol, nx, p.y)) p.x = nx; else { const d = Math.sign(p.vx); for (let i = 0; i < 5 && frei(L, p.pol, p.x + d, p.y); i++) p.x += d; }
+    if (p.puf > 0 && p.bo > .1) { p.vy = -SPR; p.bo = 0; p.puf = 0; er = 'sprung'; } p.vy = Math.min(720, p.vy + G * dt);
+    const s = p.vy * dt * p.pol; if (frei(L, p.pol, p.x, p.y + s)) { p.y += s; p.bo = p.bo > .2 ? p.bo === 1 ? .19 : p.bo - dt : Math.max(0, p.bo - dt); } else { const d = Math.sign(s); for (let i = 0; i < 13 && frei(L, p.pol, p.x, p.y + d); i++) p.y += d; p.y = p.vy > 0 ? p.pol > 0 ? Math.round((p.y + BH) / Q) * Q - BH : Math.round((p.y - BH) / Q) * Q + BH : p.y; if (p.vy > 0) { if (p.bo === 0 && !er) er = 'land'; p.bo = 1; } p.vy = 0; }
+    let n = 0; for (let b = 0; b < R; b++) for (let a = 0; a < W; a++) { const q = L.k[b][a]; if (q === '.' || q === '#' || q === 'S') continue; const cx = a * Q + 20, cy = b * Q + 20, i = 'kK'.includes(q) ? n++ : -1; if (Math.abs(cx - p.x) > 40 || Math.abs(cy - p.y) > 40) continue; if ((q === '^' || q === 'v') && schwarz(q) === p.pol < 0 && Math.abs(cx - p.x) < 24 && (p.y + p.pol * BH - (b * Q + 20)) * p.pol > -2 && Math.abs(cy - p.y) < 34) return 'tot'; if (i >= 0 && !(p.m >> i & 1) && Math.hypot(cx - p.x, cy - p.y) < 32) { p.m |= 1 << i; er = 'k' + i; } if (q === 'D' && p.pol > 0 && Math.abs(cx - p.x) < 20 && p.m === (1 << L.n) - 1) return 'tor'; }
+    return er;
+  };
+  for (const L of LEVEL) L.n = L.k.join('').replace(/[^kK]/g, '').length;
+  const lade = s => { s.p = anfang(LEVEL[s.stufe]); s.dn = 0; s.ende = 0; s.tod = 0; s.dreh = 0; s.hoch = true; s.ring = 9; s.spur = []; s.rein = 0; };
+  const LIED = { r: [1, 0, 0], l: [-1, 0, 0], o: [0, 0, 0], R: [1, 1, 0], L: [-1, 1, 0], O: [0, 1, 0], u: [0, 0, 1] };
+  Labor.neu({
+    id: 'negativ', titel: 'Negativ', gruppe: 'raum', neu2: true, kern: { LEVEL, anfang, tick, LIED },
+    satz: 'Stülp dich um: Der Boden wird Luft, die Luft wird Boden, und du stehst kopfüber auf derselben Linie.', tasten: [['Pfeile', 'laufen, hoch springt'], ['Leertaste', 'umstülpen, nur am Boden'], ['X', 'springen']], touch: { knueppel: true, a: 'Umstülpen', b: 'Springen' },
+    ziel: 'Komm zur türkisen Tür. Als Schwarzer läufst du durch das Weiße, als Weißer durch das Schwarze. Wände werden Schächte, Gruben werden Klötze.', vorbild: 'Shift',
+    ideen: ['Ein Einbrecher und sein Schatten teilen sich einen Körper. Tagsüber geht er durch die Räume, nachts durch die Wände dazwischen, und das Museum hat Wachen für beides.', 'Ein Scherenschnitt-Märchen: Alles, was du ausschneidest, fehlt auf der einen Seite des Papiers und steht auf der anderen als Figur. Der Wolf hinten ist genau das Loch, das du vorn gelassen hast.', 'Ein Rennen zu zweit auf derselben Linie, einer oben, einer unten. Jeder Hügel des einen ist die Grube des anderen, und wer Boden aufschüttet, hilft oder schadet genau einem.'],
+    neu() { const s = { stufe: 0, punkte: 0, f: new Funken(), wackel: 0, t: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      const L = LEVEL[s.stufe], p = s.p; s.t += dt; s.f.schritt(dt); s.ring += dt; s.rein = Math.min(1, s.rein + dt * 3); s.wackel = Math.max(0, s.wackel - dt * 4); s.dreh = Math.max(0, s.dreh - dt * 6);
+      if (s.ende > 0) { s.ende -= dt; if (Math.random() < .3) s.f.stoss(p.x, p.y + OY, F, 6, 300); if (s.ende <= 0) { if (s.stufe + 1 >= LEVEL.length) s.fertig = 'sieg'; else { s.stufe++; lade(s); } } return; }
+      if (s.tod > 0) { s.tod -= dt; if (s.tod <= 0) lade(s); return; }
+      const h = e.y < -.6 || p.pol < 0 && e.y > .75, spr = e.Bn || h && !s.hoch; s.hoch = h; const x = Math.abs(e.x) > .3 ? Math.sign(e.x) : 0, er = tick(L, p, x, spr, e.A); if (x) s.blick = x; const Y = p.y + OY;
+      s.spur.push([p.x, Y, p.pol]); if (s.spur.length > 14) s.spur.shift();
+      if (er === 'um') { s.dreh = 1; s.ring = 0; s.rx = p.x; s.ry = Y - p.pol * -BH; Ton.ton(p.pol > 0 ? 260 : 520, .16, .2, 'sine', p.pol > 0 ? 520 : 200); s.f.stoss(p.x, s.ry, F, 16, 240); }
+      else if (er === 'nein') { s.wackel = 1; Ton.ton(130, .07, .15, 'square', 90); } else if (er === 'sprung') Ton.spiel('sprung'); else if (er === 'land') { Ton.zisch(.05, 400, .2, 200); s.f.stoss(p.x, Y + p.pol * BH, p.pol > 0 ? DUNKEL : HELL, 6, 120); }
+      else if (er[0] === 'k') { s.punkte += 50; Ton.spiel('gut'); s.f.stoss(p.x, Y, F, 26, 300); } else if (er === 'tor') { s.punkte += 100; s.ende = 1.4; Ton.spiel('sieg'); } else if (er === 'tot') { s.tod = .7; s.wackel = 1.6; Ton.spiel('knall'); s.f.stoss(p.x, Y, p.pol > 0 ? DUNKEL : HELL, 40, 420); s.f.stoss(p.x, Y, F, 10, 300); }
+    },
+    male(c, s, t) {
+      const L = LEVEL[s.stufe], p = s.p; Z.grund(c, HELL); c.save(); c.translate(Math.sin(t * 75) * s.wackel * 5, 0);
+      c.fillStyle = DUNKEL; c.beginPath(); for (let y = 0; y < R; y++) for (let x = 0, a; x < W; x++) if (schwarz(L.k[y][x])) { a = x; while (x < W && schwarz(L.k[y][x])) x++; c.rect(a * Q - (a ? 0 : 10), y * Q + OY, (x - a) * Q + (a ? 0 : 10) + (x >= W ? 10 : 0), Q + .8); } c.fill();
+      let n = 0; const auf = p.m === (1 << L.n) - 1;
+      for (let y = 0; y < R; y++) for (let x = 0; x < W; x++) {
+        const q = L.k[y][x], X = x * Q, Y = y * Q + OY; if (q === '.' || q === '#' || q === 'S') continue;
+        if (q === '^' || q === 'v') { const f = q === '^' ? DUNKEL : HELL, u = q === '^' ? Y + Q + 1 : Y - 1, o = q === '^' ? Y + 12 : Y + 28; c.fillStyle = f; c.beginPath(); for (let i = 0; i < 2; i++) { c.moveTo(X + i * 20, u); c.lineTo(X + i * 20 + 10, o); c.lineTo(X + i * 20 + 20, u); } c.fill(); }
+        else if (q === 'D') { const X0 = X - 2, h = 62; Z.kasten(c, X0, Y + Q - h, 44, h, auf ? F : HELL, [22, 22, 0, 0], F, 6); if (auf) { Z.kasten(c, X0 + 11, Y + Q - h + 13, 22, h - 13, '#d9fff5', [11, 11, 0, 0]); const r = 40 + Math.sin(t * 4) * 5; Z.kreis(c, X + 20, Y + 10, r, null, F + '66', 4); } else { Z.kreis(c, X + 20, Y + 4, 7, F); Z.kasten(c, X + 17, Y + 5, 6, 16, F, 2); } }
+        else { const i = n++; if (p.m >> i & 1) continue; const b = Math.sin(t * 3 + i * 2) * 4, y0 = Y + 20 + b; Z.kreis(c, X + 11, y0, 9, null, F, 6); Z.linie(c, [[X + 21, y0], [X + 38, y0], [X + 38, y0 + 9]], F, 6); Z.linie(c, [[X + 30, y0], [X + 30, y0 + 7]], F, 5); }
+      }
+      if (s.ring < .5) { c.globalAlpha = 1 - s.ring * 2; Z.kreis(c, s.rx, s.ry, s.ring * 420, null, F, 8 - s.ring * 12); c.globalAlpha = 1; }
+      const KO = p.pol > 0 ? DUNKEL : HELL, GE = p.pol > 0 ? HELL : DUNKEL; s.spur.forEach((q, i) => { if (q[2] === p.pol) { c.globalAlpha = i / 60; Z.kasten(c, q[0] - BW, q[1] - BH, BW * 2, BH * 2, KO, 8); } }); c.globalAlpha = 1;
+      if (!(s.tod > 0)) { c.save(); c.translate(p.x, p.y + OY + p.pol * BH); c.rotate((p.pol < 0 ? Math.PI : 0) + s.dreh * s.dreh * 1.2 * (s.blick || 1)); const v = klemm(p.vy / 900, -.25, .25), bl = (s.blick || 1) * p.pol, huepf = s.ende > 0 ? Math.abs(Math.sin(t * 10)) * 14 : 0, w = Math.abs(p.vx) > 9 && p.bo === 1 ? Math.sin(t * 22) * 2 : 0; c.scale(1 - Math.abs(v) * .5, 1 + Math.abs(v) * .6); c.translate(0, -huepf);
+        Z.linie(c, [[-6, -4], [-6 + w * 2, 0]], KO, 7); Z.linie(c, [[6, -4], [6 - w * 2, 0]], KO, 7); Z.kasten(c, -BW - 2, -BH * 2 - 3, BW * 2 + 4, BH * 2, KO, 9); Z.linie(c, [[-13, -11], [13, -11]], F, 6); Z.linie(c, [[-bl * 12, -11], [-bl * (20 + Math.abs(p.vx) / 40), -13 + w * 2]], F, 6); for (const q of [-1, 1]) Z.kreis(c, q * 5 + bl * 3, -22, 4, GE); c.restore(); }
+      s.f.male(c); c.restore();
+      Z.kasten(c, 0, 0, B, OY + 1, DUNKEL); Z.text(c, `${s.stufe + 1}/${LEVEL.length}`, 16, 21, 26, F, 'left'); Z.text(c, s.tod > 0 ? 'Aua. Gleich noch mal.' : s.ende > 0 ? 'Geschafft!' : L.t, B / 2, 21, 25, HELL); for (let i = 0; i < L.n; i++) Z.kreis(c, B - 24 - i * 32, 21, 10, p.m >> i & 1 ? F : null, F, 4);
+    },
+    demo(s) { if (s.ende > 0 || s.tod > 0) return {}; const l = LOES[s.stufe] || '', i = s.dn++, q = LIED[l[i / 6 | 0]] || [0, 0, 0], z = i % 6 === 0; return { x: q[0], Bn: z && !!q[1], A: z && !!q[2] }; }
+  });
+}
+
+{
+  // Blockwelt, immer flach von der Seite gesehen. Vier Ansichten, Tiefe zählt nicht: nebeneinander ist, was nebeneinander aussieht.
+  const N = 9, G = 56, C = (N - 1) / 2, F = GRUPPEN.raum.farbe, BASIS = 600;
+  // Level: b Blöcke als Zifferntripel xyz, h Start, k Kristalle, z Tür, l kürzeste Lösung (r l laufen, d g drehen). Vom Suchprogramm gefunden: jede Tür ist von jedem erreichbaren Fleck aus noch erreichbar.
+  const LEVEL = [
+    {b: '820716816233333231232515615715317417', h: [3,2,7], k: [], z: [2,4,2], l: 'grdrdrr'},
+    {b: '722723724812813814815328428528628240241135136137138455456457552652642752742852418', h: [3,3,8], k: [[4,6,5]], z: [8,2,3], l: 'rrrrdrrrdldldldldl'},
+    {b: '615715815767768413513613864865763753863853224214225454455456551552553554337327338548648638', h: [2,3,4], k: [[4,2,3],[6,2,5]], z: [7,7,7], l: 'dlddldrdrglglld'},
+    {b: '450440451725726727717728718378262348338336326436426536526333334335235057058048063053064054625615825815', h: [8,3,5], k: [[4,6,0],[3,4,6],[0,6,8]], z: [3,8,8], l: 'lllgrglldldrdlrllddrglldldr'}];
+  const lies = b => { const S = new Set(); for (let i = 0; i < b.length; i += 3) S.add(b.slice(i, i + 3)); return S; };
+  const seh = (v, x, z) => v === 0 ? [x, z] : v === 1 ? [z, N - 1 - x] : v === 2 ? [N - 1 - x, N - 1 - z] : [N - 1 - z, x];       // Ansicht v: [Spalte, Tiefe], kleine Tiefe ist vorn
+  const welt = (v, u, d) => v === 0 ? [u, d] : v === 1 ? [N - 1 - d, u] : v === 2 ? [N - 1 - u, N - 1 - d] : [d, N - 1 - u];
+  const da = (S, v, u, y) => { if (u < 0 || u >= N) return -1; for (let d = 0; d < N; d++) { const [x, z] = welt(v, u, d); if (S.has('' + x + y + z)) return d; } return -1; };
+  // Schritt nach rechts oder links in der Ansicht. p = [x, y, z], v Ansicht
+  const geh = (S, p, v, r) => { const [u, d] = seh(v, p[0], p[2]), n = u + r; let y = p[1]; if (n < 0 || n >= N) return null; if (da(S, v, n, y) >= 0) { if (da(S, v, n, y + 1) >= 0 || da(S, v, u, y + 1) >= 0) return null; y++; } else { while (y > 0 && da(S, v, n, y - 1) < 0) y--; if (y <= 0) return null; } let [x, z] = welt(v, n, d); if (!S.has('' + x + (y - 1) + z)) [x, z] = welt(v, n, da(S, v, n, y - 1)); return [x, y, z]; };
+  const dreh = (S, p, v, r) => { const w = (v + r + 4) % 4, [u] = seh(w, p[0], p[2]); return da(S, w, u, p[1]) >= 0 ? null : w; };
+  const lade = s => { const L = LEVEL[s.stufe]; s.S = lies(L.b); s.bl = [...s.S].map(q => [+q[0], +q[1], +q[2]]); s.p = L.h.slice(); s.v = 0; s.th = 0; s.von = 0; s.nach = 0; s.dr = 1; s.nein = 0; s.neinR = 1; s.g = 1; s.alt = [0, 0]; s.k = L.k.map(() => false); s.i = 0; s.ende = 0; s.rein = 0; s.blick = 1; };
+  const PAL = [['#d8b48a', '#1f3d4a'], ['#c99a8f', '#2a3350'], ['#b7a6c9', '#352c4d'], ['#a9b98c', '#1f3f3a']], hx = q => [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16)), mi = (a, b, t) => { const p = hx(a), q = hx(b); return `rgb(${p.map((v, i) => Math.round(misch(v, q[i], t))).join()})`; };
+  // Schrägbild: th Drehwinkel, ph Neigung, k Größe eines Würfels
+  const bau = (c, s, th, ph, k, ox, oy, t, klein) => {
+    const co = Math.cos(th), si = Math.sin(th), cp = Math.cos(ph), sp = Math.sin(ph), P = (x, y, z) => { const X = x - C, Q = z - C, u = X * co + Q * si, d = -X * si + Q * co; return [ox + u * k, oy - (y * cp + d * sp) * k, d * cp - y * sp, d]; };
+    const L = LEVEL[s.stufe], O = s.bl.map(b => ({ b, m: P(b[0], b[1] + .5, b[2]) })); L.k.forEach((q, i) => { if (!s.k[i]) O.push({ kr: i, m: P(q[0], q[1] + .5, q[2]) }); }); O.push({ tor: 1, m: P(L.z[0], L.z[1] + .5, L.z[2]) }); O.sort((a, b) => b.m[2] - a.m[2]);
+    const auf = s.k.every(Boolean);
+    for (const o of O) {
+      if (o.b) {
+        const [x, y, z] = o.b, a = .5, tief = klemm((o.m[3] + C) / (N - 1), 0, 1) * .42;
+        for (const [nx, nz, i] of [[0, -1, 0], [1, 0, 1], [0, 1, 2], [-1, 0, 3]]) {
+          const vorn = -(-nx * si + nz * co) * cp; if (vorn <= .02 || s.S.has('' + (x + nx) + y + (z + nz))) continue;
+          const ax = nx * a - nz * a, az = nz * a + nx * a, bx = nx * a + nz * a, bz = nz * a - nx * a, q = (h, r) => r ? P(x + bx, y + h, z + bz) : P(x + ax, y + h, z + az), f = mi(PAL[i][0], '#1b2a38', tief + (1 - vorn) * .35), gr = mi('#4fb7a8', '#1b2a38', tief + (1 - vorn) * .3); Z.vieleck(c, [q(0, 0), q(1, 0), q(1, 1), q(0, 1)], f, klein ? null : mi(PAL[i][0], '#0f1822', tief + .35), 2);
+          if (!s.S.has('' + x + (y + 1) + z)) Z.vieleck(c, [q(.74, 0), q(1, 0), q(1, 1), q(.74, 1)], gr);
+          else if (!klein && (x * 7 + y * 3 + z * 5) % 3 === 0 && vorn > .9) { const e = q(.5, .3 ? 1 : 0), w = q(.5, 0); Z.kreis(c, misch(e[0], w[0], .4), e[1], 4, '#00000022'); }
+        }
+        if (sp > .02 && !s.S.has('' + x + (y + 1) + z)) Z.vieleck(c, [P(x - a, y + 1, z - a), P(x + a, y + 1, z - a), P(x + a, y + 1, z + a), P(x - a, y + 1, z + a)], mi('#7fe0c8', '#1b2a38', tief));
+      } else if (o.tor) {
+        const [X, Y] = o.m, w = k * .3, h = k * .42; if (auf) Z.kreis(c, X, Y, k * (.62 + Math.sin(t * 4) * .06), '#ffc94a44'); c.beginPath(); c.moveTo(X - w, Y + k * .5); c.lineTo(X - w, Y - h * .3); c.arc(X, Y - h * .3, w, Math.PI, TAU); c.lineTo(X + w, Y + k * .5); c.closePath(); c.fillStyle = auf ? '#ffe9a8' : '#2b2440'; c.fill(); c.strokeStyle = auf ? '#ffc94a' : '#8d84a8'; c.lineWidth = klein ? 2 : 5; c.stroke(); if (!auf && !klein) { Z.kreis(c, X, Y + 4, 6, '#8d84a8'); c.fillStyle = '#8d84a8'; c.fillRect(X - 2.5, Y + 4, 5, 13); }
+      } else { const [X, Y] = o.m, r = k * .27, b = klein ? 0 : Math.sin(t * 3 + o.kr) * 4, q = Math.cos(t * 2 + o.kr) * r * .8; Z.vieleck(c, [[X, Y + b - r * 1.3], [X + r, Y + b], [X, Y + b + r * 1.3], [X - r, Y + b]], '#ffc94a', '#fff3c4', klein ? 1 : 3); if (!klein) Z.linie(c, [[X, Y + b - r * 1.3], [X + q, Y + b], [X, Y + b + r * 1.3]], '#c98a1a', 2); }
+    }
+    return P;
+  };
+  Labor.neu({
+    id: 'perspektive', titel: 'Blickwinkel', gruppe: 'raum', neu2: true, kern: { N, seh, welt, da, geh, dreh, lies, LEVEL },
+    satz: 'Dreh die Welt um eine Ecke. Was nebeneinander aussieht, ist auch nebeneinander.', tasten: [['Pfeile', 'laufen, Stufen von selbst'], ['Leertaste', 'Welt rechts herum drehen'], ['X', 'links herum drehen']], touch: { knueppel: true, a: 'Drehen', b: 'Andersrum' },
+    ziel: 'Hol die gelben Kristalle, dann geht die Tür auf. Kommst du nicht weiter, dreh die Welt: Von einer anderen Seite schließt sich die Lücke. Das kleine Bild oben rechts zeigt, wie es wirklich aussieht.', vorbild: 'Fez',
+    ideen: ['Du bist Fahrstuhlmonteur in einer Stadt, die ein Architekt nur als vier Fassaden gezeichnet hat. Jede Reparatur klappt nur, wenn du die Fassade findest, auf der Kabel und Motor sich zufällig berühren.', 'Ein Versteckspiel zu zweit: Beide sehen dieselbe Burg, aber von verschiedenen Seiten. Fangen kann der eine den anderen nur, wenn sie sich in seiner Ansicht berühren, und er muss dem anderen vorher sagen, wohin er dreht.', 'Eine Spionin fälscht Beweisfotos. Sie dreht einen Marktplatz so lange, bis Minister und Geldkoffer im Bild nebeneinander stehen, drückt ab, und ab da ist es wirklich passiert.'],
+    neu() { const s = { stufe: 0, f: new Funken(), t: 0, punkte: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      s.t += dt; s.f.schritt(dt); s.rein = Math.min(1, s.rein + dt * 2.5); s.nein = Math.max(0, s.nein - dt * 3); const L = LEVEL[s.stufe];
+      if (s.ende > 0) { s.ende -= dt; if (Math.random() < .2) s.f.stoss(zufall(200, 760), zufall(100, 400), aus(['#ffc94a', F, '#fff']), 10, 260); if (s.ende <= 0) { if (s.stufe + 1 >= LEVEL.length) s.fertig = 'sieg'; else { s.stufe++; lade(s); } } return; }
+      if (s.dr < 1) { s.dr = Math.min(1, s.dr + dt / .55); const q = s.dr, w = q * q * (3 - 2 * q); s.th = misch(s.von, s.nach, w); if (s.dr >= 1) { s.th = s.v * TAU / 4; const [u, d] = seh(s.v, s.p[0], s.p[2]); s.alt = [u, s.p[1]]; pick(s, L); } return; }
+      if (s.g < 1) { s.g = Math.min(1, s.g + dt / s.dauer); if (s.g >= 1) { if (s.fall) { Ton.spiel('treffer'); const [X, Y] = ort(s); s.f.stoss(X, Y + 26, '#7fe0c8', 10, 150); } pick(s, L); } return; }
+      const r = e.A ? 1 : e.Bn ? -1 : 0; if (r) { const w = dreh(s.S, s.p, s.v, r); if (w === null) { s.nein = 1; s.neinR = r; Ton.spiel('schlecht'); s.sag = 'Von dort stünde ein Block vor dir'; s.sagT = 2; return; } s.von = s.v * TAU / 4; s.nach = s.von + r * TAU / 4; s.v = w; s.dr = 0; Ton.spiel('dreh'); return; }
+      s.sagT = Math.max(0, (s.sagT || 0) - dt); if (Math.abs(e.x) > .45) { const r = Math.sign(e.x), n = geh(s.S, s.p, s.v, r); s.blick = r; if (!n) { if (!s.stoss) { s.stoss = 1; Ton.ton(120, .05, .12, 'square', 90); } return; } s.stoss = 0; s.alt = [seh(s.v, s.p[0], s.p[2])[0], s.p[1]]; const h = s.alt[1] - n[1]; s.fall = h > 1; s.dauer = h > 1 ? .14 + h * .06 : h ? .18 : .14; s.p = n; s.g = 0; if (h < 0) Ton.spiel('sprung'); else Ton.ton(330, .03, .06); } else s.stoss = 0;
+    },
+    male(c, s, t) {
+      const r = s.dr < 1 ? s.dr : 1, i = (s.nach / (TAU / 4) % 4 + 4) % 4 | 0, j = ((s.von / (TAU / 4)) % 4 + 4) % 4 | 0; Z.grund(c, mi(PAL[j][1], PAL[s.v][1], r)); const wackel = Math.sin(s.nein * 9) * s.nein * .13 * s.neinR, th = s.th + wackel, ph = Math.sin(Math.PI * r) * .42;
+      Z.kreis(c, 480 - Math.sin(th) * 330, 170 + Math.cos(th) * 40, 70, '#ffffff10'); for (let q = 0; q < 14; q++) { const a = q * 2.1 + th, d = Math.cos(a); if (d > -.2) Z.kreis(c, 480 + Math.sin(a) * 560, 70 + q * 57 % 420, 3 + q % 3, '#ffffff22'); }
+      const zu = .9 + .1 * s.rein; c.globalAlpha = s.rein; const P = bau(c, s, th, ph, G * zu, 480, BASIS, t); let X, Y; if (s.dr < 1) { const q = P(s.p[0], s.p[1] + .4, s.p[2]); X = q[0]; Y = q[1]; } else { [X, Y] = ort(s); X += Math.sin(wackel) * 60; }
+      if (s.ende > 0) { Z.wesen(c, X, Y - Math.abs(Math.sin(t * 8)) * 16, 21, '#e8694a', 0, -1); } else { const h = s.g < 1 && !s.fall ? Math.sin(s.g * Math.PI) * 7 : 0; Z.wesen(c, X, Y - h, 21, '#e8694a', s.blick, .2); } c.globalAlpha = 1; s.f.male(c);
+      Z.kasten(c, 762, 62, 184, 184, '#0e1620cc', 14, F, 3); c.save(); c.beginPath(); c.rect(764, 64, 180, 180); c.clip(); const q = bau(c, s, th + .5, .5, 13, 854, 206, t, true)(s.p[0], s.p[1] + .5, s.p[2]); Z.kreis(c, q[0], q[1], 7, '#e8694a', '#fff', 2); c.restore();
+      Z.text(c, `Welt ${s.stufe + 1} von ${LEVEL.length}`, 20, 30, 26, '#fff', 'left'); Z.text(c, `Seite ${'ABCD'[s.v]}`, 854, 30, 26, '#fff'); s.k.forEach((k, i) => { const x = 34 + i * 38; Z.vieleck(c, [[x, 60], [x + 13, 77], [x, 94], [x - 13, 77]], k ? '#ffc94a' : '#00000044', '#ffc94a', 3); });
+      if (s.sagT > 0) Z.text(c, s.sag, 480, 30, 26, '#ffd98a'); else if (s.ende > 0) Z.text(c, 'Geschafft!', 480, 30, 32, '#ffc94a'); else if (s.stufe === 0) Z.text(c, 'Lücke? Dreh die Welt.', 480, 30, 26, '#bfeee4');
+    },
+    demo(s) { if (s.ende > 0 || s.dr < 1 || s.g < 1 || s.nein > 0) { s.dw = s.dr < 1 ? .35 : 0; return {}; } s.dw = (s.dw || 0) - 1 / 60; if (s.dw > 0 || s.rein < 1) return {}; const q = LEVEL[s.stufe].l[s.i++]; if ('dg'.includes(LEVEL[s.stufe].l[s.i])) s.dw = .5; return q === 'r' ? { x: 1 } : q === 'l' ? { x: -1 } : q === 'd' ? { A: true, a: true } : q === 'g' ? { Bn: true, b: true } : {}; }
+  });
+  function ort(s) { const u = seh(s.v, s.p[0], s.p[2])[0], g = s.g < 1 ? s.g : 1, x = s.fall ? Math.min(1, g * 2) : g, y = s.fall ? Math.max(0, g * 1.4 - .4) ** 2 : s.p[1] > s.alt[1] ? Math.min(1, g * 1.6) : g; return [480 + (misch(s.g < 1 ? s.alt[0] : u, u, x) - C) * G, BASIS - (misch(s.g < 1 ? s.alt[1] : s.p[1], s.p[1], y) + .4) * G]; }
+  function pick(s, L) { const [u] = seh(s.v, s.p[0], s.p[2]), nah = q => seh(s.v, q[0], q[2])[0] === u && q[1] === s.p[1], [X, Y] = ort(s); L.k.forEach((q, i) => { if (!s.k[i] && nah(q)) { s.k[i] = true; s.punkte += 50; Ton.spiel('gut'); s.f.stoss(X, Y, '#ffc94a', 24, 280); } }); if (s.k.every(Boolean) && nah(L.z)) { s.ende = 1.5; s.punkte += 100; Ton.spiel('sieg'); s.f.stoss(X, Y, '#ffc94a', 40, 380); } }
 }
 
 {
@@ -1565,6 +1938,76 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
 }
 
 {
+  // Der Gläserturm ist ein umgedrehtes Pendel: Anfahren drückt ihn nach hinten, Bremsen nach vorn. Hohe Türme schwingen langsamer und weiter.
+  const F = GRUPPEN.takt.farbe, FY = 500, GRENZE = .6, HALT = 48, DRINK = ['#ff8a5c', '#7fd08a', '#ffd24a', '#5fb8ff', '#ff6b9d', '#b18cff', '#6fe0d0'];
+  // g: Gläser, l: Weg bis zum Tisch, s: Schwellen, m: Gäste [x, Startlage, Tempo], d: Drehtüren [x, Takt, Versatz], zeit: Geduld
+  const RUNDE = [
+    { g: 3, l: 1500, s: [760], m: [[1120, -1, .6]], d: [], zeit: 15 },
+    { g: 4, l: 1900, s: [1060], m: [[680, .2, .65], [1440, -1, .7]], d: [], zeit: 19 },
+    { g: 5, l: 2200, s: [1220], m: [[1660, -.5, .7]], d: [[800, 3.4, 0]], zeit: 22 },
+    { g: 6, l: 2500, s: [1720, 1800], m: [[640, -.8, .7], [900, .9, .7], [2160, 0, .75]], d: [[1330, 3.2, 1]], zeit: 28 },
+    { g: 7, l: 2900, s: [700, 1900, 1980], m: [[1020, .8, .75], [2300, -.4, .7], [2520, .9, .8]], d: [[1420, 3.2, .4], [1640, 3.2, 1.6]], zeit: 32 }
+  ];
+  const TON = [['#c0563f', '#ffd9b8'], ['#3f7fae', '#e8b48c'], ['#4f9a63', '#8a5a3c'], ['#8a62b8', '#ffcfa6']];
+  const lade = s => { const r = RUNDE[s.stufe]; Object.assign(s, { r, x: 160, v: 0, w: 0, dw: 0, kraft: 1, aus: false, zeit: r.zeit, fall: null, da: 0, hops: 0, lauf: 0, warn: 0, M: r.m.map((m, i) => ({ x: m[0], p: m[1], v: m[2], z: 1, i: i + s.stufe, pause: 0 })), D: r.d.map(d => ({ x: d[0], takt: d[1], t: d[2], w: 0, zu: false })), cam: 0 }); };
+  const stoss = (s, dv) => { s.dw -= dv * .0105; };
+  const spitze = (s, i) => { const n = s.r.g, y = i * 27; return [Math.sin(s.w) * y * (.35 + .65 * i / n) * 1.25, y * Math.cos(s.w * .8)]; };
+  const schatten = (c, x, y) => { c.beginPath(); c.ellipse(x, y, 32, 9, 0, 0, TAU); c.fillStyle = '#0004'; c.fill(); };
+  const glas = (c, x, y, w, f) => { c.save(); c.translate(x, y); c.rotate(w); Z.vieleck(c, [[-15, -26], [15, -26], [11, 0], [-11, 0]], '#ffffff30', '#ffffffc0', 2.5); Z.vieleck(c, [[-12.5, -17], [12.5, -17], [10, -2], [-10, -2]], f); c.restore(); };
+  Labor.neu({
+    id: 'tablett', titel: 'Volles Tablett', gruppe: 'takt', neu2: true, satz: 'Trag einen Turm voller Gläser zum Tisch. Schnell, aber bitte sanft.', tasten: [['Pfeile links und rechts', 'laufen'], ['Leertaste', 'ausgleichen']], touch: { knueppel: true, a: 'Ausgleichen' }, ziel: 'Bring fünf Bestellungen an den Tisch, bevor die Geduld aufgebraucht ist. Jede Runde kommt ein Glas dazu.', vorbild: '',
+    ideen: ['Hochzeit auf einem Schiff: Der Seegang neigt den ganzen Saal, und die siebenstöckige Torte muss von der Kombüse aufs Sonnendeck. Der Kapitän nimmt Wünsche entgegen, aber nur auf Kosten der Suppe.', 'Du bist ein Umzugshelfer für Geister. Was du trägst, will nicht getragen werden und lehnt sich absichtlich zur falschen Seite. Mit Zureden an der richtigen Stelle wird der Schrank zahm.', 'Zu zweit ein Klavier im Treppenhaus: Jeder sieht nur seine Seite der Kiste. Ihr müsst laut ansagen, wann eine Stufe kommt, sonst spielt das Klavier beim Fallen eure Punktzahl.'],
+    neu() { const s = { stufe: 0, t: 0, punkte: 0, f: new Funken(), blende: 1, bruch: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      s.t += dt; s.f.schritt(dt); s.blende = Math.max(0, s.blende - dt * 2.5); s.hops = Math.max(0, s.hops - dt * 5); const r = s.r, ziel = klemm(s.x - 330, 0, r.l - 620); s.cam = misch(s.cam, ziel, Math.min(1, dt * 6));
+      for (const d of s.D) { d.t += dt; const q = (d.t % d.takt) / d.takt, soll = q < .45, drin = Math.abs(s.x - d.x) < 62; d.zu = soll && !(drin && !d.zu); d.w = naeher(d.w, d.zu ? 0 : 1, dt * 5); d.bald = !d.zu && q > .82; }
+      for (const m of s.M) { const n = m.p + m.z * m.v * dt, vorTeppich = Math.abs(m.p) >= .36 && Math.abs(n) < .36; if (vorTeppich && Math.abs(s.x - m.x) < 105 && !s.fall) m.pause = .2; m.pause = Math.max(0, m.pause - dt); if (!m.pause) m.p = n; if (Math.abs(m.p) > 1) { m.p = Math.sign(m.p); m.z = -m.p; } m.da = Math.abs(m.p) < .36; }
+      if (s.fall) { for (const g of s.fall) { g.vy += 1300 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.w += g.vw * dt; if (g.y > FY + 14 && !g.k) { g.k = true; s.f.stoss(g.x - s.cam, g.y, g.f, 7, 260); s.f.stoss(g.x - s.cam, g.y, '#ffffff', 5, 300); Ton.ton(zufall(1800, 3200), .12, .16, 'triangle', 1500); Ton.spiel('treffer'); } } s.fall = s.fall.filter(g => !g.k); if ((s.bruch -= dt) <= 0) { lade(s); s.blende = .7; } return; }
+      if (s.da > 0) { if ((s.da -= dt) <= 0) { if (s.stufe === RUNDE.length - 1) { s.fertig = 'sieg'; s.meldung = 'Alle fünf Bestellungen stehen auf dem Tisch, kein Tropfen fehlt'; } else { s.stufe++; lade(s); s.blende = 1; } } return; }
+      s.zeit -= dt; if (e.A) Ton.spiel('tick');
+      const halt = s.kraft > 0 && e.a && !s.leer; s.halt = halt; if (halt) { s.kraft = Math.max(0, s.kraft - dt / .9); if (s.kraft === 0) s.leer = true; } else { s.kraft = Math.min(1, s.kraft + dt / 5); if (s.kraft > .3) s.leer = false; }
+      const vor = s.v, soll = e.x * (halt ? 190 : 330); s.v = naeher(s.v, soll, (Math.abs(e.x) > .05 ? 430 : 380) * dt); stoss(s, s.v - vor);
+      const om = 26 - 2 * r.g; s.dw += (-om * (halt ? 2.2 : 1) * s.w - (halt ? 9 : 1.15) * s.dw) * dt; s.w += s.dw * dt;
+      const alt = s.x; s.x += s.v * dt; s.lauf += Math.abs(s.v) * dt * .045;
+      const pralle = (gx, breite) => { const d = s.x - gx; if (Math.abs(d) < breite) { const z = Math.sign(alt - gx) || -1; s.x = gx + z * breite; if (s.v * z < 0) { const h = Math.abs(s.v); stoss(s, -s.v * 1.25); s.v = -s.v * .25; if (h > 40) { s.f.stoss(s.x - z * 24 - s.cam, FY - 70, '#fff', 8, 200); Ton.spiel('treffer'); } return h; } } return 0; };
+      for (const m of s.M) if (m.da) { if (pralle(m.x, HALT + 6) > 40) m.schreck = 1; } for (const m of s.M) m.schreck = Math.max(0, (m.schreck || 0) - dt); for (const d of s.D) if (d.zu) pralle(d.x, HALT);
+      for (const q of r.s) if ((alt < q) !== (s.x < q)) { s.dw += s.v * .0095; s.hops = 1; s.f.stoss(q - s.cam, FY + 6, '#ffe9a8', 5, 120); Ton.spiel(Math.abs(s.v) > 150 ? 'treffer' : 'tick'); }
+      if (s.x < 60) { s.x = 60; if (s.v < 0) { stoss(s, -s.v); s.v = 0; } } if (s.x > r.l + 170) { s.x = r.l + 170; if (s.v > 0) { stoss(s, -s.v); s.v = 0; } }
+      s.warn = Math.abs(s.w) > GRENZE * .62 ? s.warn + dt : 0; if (s.warn > 0 && Math.floor(s.warn * 9) !== Math.floor((s.warn - dt) * 9)) Ton.ton(1500, .05, .1);
+      if (Math.abs(s.w) > GRENZE || s.zeit <= 0) { s.fall = []; for (let i = 0; i < r.g; i++) { const [ox, oy] = spitze(s, i); s.fall.push({ x: s.x + 34 + ox, y: FY - 136 - oy, vx: s.v * .5 + Math.sign(s.w || 1) * (40 + i * 34), vy: -60 - i * 14, w: s.w, vw: Math.sign(s.w || 1) * zufall(2, 7), f: DRINK[i % 7] }); } s.grund = s.zeit <= 0 ? 'Zu spät, die Gäste sind gegangen' : 'Klirr! Gleich noch einmal'; s.bruch = 1.25; Ton.spiel('knall'); return; }
+      if (Math.abs(s.x - r.l) < 55 && Math.abs(s.v) < 60) { s.da = 1.3; s.punkte += r.g * 10 + Math.round(s.zeit * 3); Ton.spiel('sieg'); for (let i = 0; i < 3; i++) s.f.stoss(r.l + 90 - s.cam, FY - 130 - i * 40, DRINK[i], 14, 320); }
+    },
+    male(c, s) {
+      const r = s.r, k = s.cam, X = x => x - k; Z.grund(c, '#3a2036'); c.fillStyle = '#4a2a44'; for (let x = -(k * .5 % 120); x < B; x += 120) c.fillRect(x, 0, 60, 400);
+      for (let i = Math.floor(k * .7 / 340); i < Math.floor(k * .7 / 340) + 5; i++) { const x = i * 340 + 120 - k * .7; Z.kasten(c, x - 54, 150, 108, 140, '#241a3c', [54, 54, 6, 6], '#c98a5c', 7); if (i % 3 === 1) Z.kreis(c, x + 20, 200, 14, '#ffe7c2'); else for (const [a, b] of [[-24, 190], [22, 180], [30, 236], [-20, 246]]) { c.fillStyle = '#ffe7c2'; c.fillRect(x + a, b + i % 2 * 12, 4, 4); } Z.linie(c, [[x, 153], [x, 288]], '#c98a5c', 4); const l = x + 170; Z.linie(c, [[l, 0], [l, 116]], '#241522', 4); c.fillStyle = '#ffd98a16'; c.beginPath(); c.moveTo(l - 24, 130); c.lineTo(l + 24, 130); c.lineTo(l + 120, 400); c.lineTo(l - 120, 400); c.fill(); Z.vieleck(c, [[l - 34, 138], [l - 14, 110], [l + 14, 110], [l + 34, 138]], F); Z.kreis(c, l, 141, 9, '#ffe9a8'); }
+      c.fillStyle = '#6b4634'; c.fillRect(0, 390, B, 14); c.fillStyle = '#a8714c'; c.fillRect(0, 400, B, 200); c.strokeStyle = '#8f5d3e'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i < 6; i++) { const y = 412 + i * i * 7; c.moveTo(0, y); c.lineTo(B, y); } for (let x = -(k % 160) - 160; x < B + 160; x += 160) { c.moveTo(480 + (x - 480) * .8, 400); c.lineTo(480 + (x - 480) * 1.3, 600); } c.stroke();
+      c.fillStyle = '#a83a63'; c.fillRect(X(0), FY - 22, r.l + 330, 50); c.fillStyle = '#ffcf6b'; c.fillRect(X(0), FY - 22, r.l + 330, 4); c.fillRect(X(0), FY + 24, r.l + 330, 4);
+      for (const q of r.s) { Z.vieleck(c, [[X(q) - 26, FY + 26], [X(q) - 12, FY - 24], [X(q) + 12, FY - 24], [X(q) + 26, FY + 26]], '#e8c08a', '#7a4c30', 4); if (!s.stufe) Z.text(c, 'Schwelle', X(q), FY + 52, 22, '#3a2036'); }
+      for (const d of s.D) { const x = X(d.x), w = 58 * d.w; Z.kasten(c, x - 70, 176, 140, 30, '#5a3a4c', 6); Z.kreis(c, x, 191, 10, d.zu ? '#ff5a4d' : d.bald ? '#ffc94a' : '#6fe08a'); c.fillStyle = '#5a3a4c'; c.fillRect(x - 70, 200, 12, 268); c.fillRect(x + 58, 200, 12, 268); Z.kasten(c, x - 6 - w, 206, 12 + w * .3, 270 + w * .3, d.zu ? '#ff8a7ae0' : '#bfe8f066', 3, '#fff8', 3); Z.kasten(c, x - 6 + w, 206, 12 + w * .3, 270 - w * .2, d.zu ? '#ff8a7ae0' : '#bfe8f066', 3, '#fff8', 3); if (d.zu) { Z.kasten(c, x - 34, 206, 68, 276, '#9fd0e055', 3, '#ff8a7a', 4); } }
+      const gast = m => { const y = FY + 8 + m.p * 84, g = 1 + m.p * .22, x = X(m.x), T = TON[m.i % 4], w = m.pause ? 0 : Math.sin(s.t * 9 + m.i) * 6; if (x < -90 || x > B + 90) return; c.save(); c.translate(x, y); c.scale(g, g); schatten(c, 0, 0); c.fillStyle = '#2a2030'; c.fillRect(-14, -34 - Math.max(0, w), 11, 34); c.fillRect(3, -34 - Math.max(0, -w), 11, 34); Z.kasten(c, -25, -104, 50, 78, T[0], 18); Z.wesen(c, 0, -122, 24, T[1], m.schreck ? 0 : 0, m.schreck ? -1 : m.z); c.beginPath(); c.arc(0, -126, 25, Math.PI, 0); c.fillStyle = '#3a2418'; c.fill(); if (m.schreck > 0) Z.text(c, 'Hoppla!', 0, -172, 26, '#fff'); c.restore(); };
+      for (const m of s.M) if (m.p <= 0) gast(m);
+      // Tisch mit wartenden Gästen
+      { const x = X(r.l + 100), froh = s.da > 0; if (x < B + 200) { Z.kasten(c, x - 64, FY - 106, 48, 96, '#4f9a63', 16); Z.kasten(c, x + 32, FY - 106, 48, 96, '#3f7fae', 16); Z.wesen(c, x - 40, FY - 122 - (froh ? Math.abs(Math.sin(s.t * 12)) * 14 : 0), 26, '#ffcfa6', X(s.x) - x, 0); Z.wesen(c, x + 56, FY - 122 - (froh ? Math.abs(Math.cos(s.t * 12)) * 14 : 0), 26, '#e8b48c', X(s.x) - x, 0); c.fillStyle = '#7a4c30'; c.fillRect(x - 8, FY - 70, 16, 84); Z.kasten(c, x - 84, FY - 84, 184, 18, '#fff4e4', 8); Z.vieleck(c, [[x - 84, FY - 70], [x + 100, FY - 70], [x + 88, FY - 44], [x - 72, FY - 44]], F); if (!froh) { const b = Math.sin(s.t * 5) * 6; Z.vieleck(c, [[x - 122, FY - 176 + b], [x - 94, FY - 176 + b], [x - 108, FY - 154 + b]], '#ffc94a'); } } }
+      // Kellner
+      { const hop = Math.sin(s.hops * Math.PI) * 10, x = X(s.x), y = FY + 8 - hop, sch = Math.sin(s.lauf), b = Math.min(1, Math.abs(s.v) / 90), n = klemm(s.v / 330, -1, 1) * .1; schatten(c, x, FY + 10); Z.linie(c, [[x - 6, y - 44], [x - 6 + sch * 18 * b, y - 4 - Math.max(0, sch) * 8 * b]], '#1c1824', 11); Z.linie(c, [[x + 6, y - 44], [x + 6 - sch * 18 * b, y - 4 - Math.max(0, -sch) * 8 * b]], '#1c1824', 11); c.save(); c.translate(x, y - 40); c.rotate(n); Z.kasten(c, -24, -66, 48, 72, '#1c1824', 16); Z.vieleck(c, [[-2, -62], [22, -62], [20, 4], [0, 4]], '#fff4e4'); Z.vieleck(c, [[2, -60], [18, -68], [18, -52]], F); Z.wesen(c, 0, -84, 24, '#ffd9b8', 1, s.fall ? -1 : Math.abs(s.w) > .3 ? -1 : 0); c.beginPath(); c.arc(0, -90, 24, Math.PI, 0); c.fillStyle = '#5a3420'; c.fill(); c.restore();
+        const tx = x + 34, ty = y - 144; Z.linie(c, [[x + 12, y - 88], [x + 36, y - 100], [tx, ty + 6]], s.halt ? '#ffe9a8' : '#1c1824', 11); if (s.halt) Z.kreis(c, tx, ty + 4, 24 + Math.sin(s.t * 30) * 3, null, '#ffe9a8', 4);
+        const nah = Math.min(1, Math.abs(s.w) / GRENZE); Z.kasten(c, tx - 46, ty - 2, 92, 9, nah > .62 ? '#ff6b57' : '#dfe6ee', 4);
+        if (!s.fall && !(s.da > 0 && s.da < .9)) for (let i = 0; i < r.g; i++) { const [ox, oy] = spitze(s, i); glas(c, tx + ox, ty - 3 - oy, s.w * (.3 + i / r.g) * .8, DRINK[i % 7]); }
+        else if (s.da > 0) for (let i = 0; i < r.g; i++) glas(c, X(r.l + 100) - 68 + i * (150 / Math.max(1, r.g - 1)), FY - 84, 0, DRINK[i % 7]); }
+      for (const m of s.M) if (m.p > 0) gast(m); if (s.fall) for (const g of s.fall) glas(c, X(g.x), g.y, g.w, g.f); s.f.male(c);
+      // Anzeige
+      Z.kasten(c, 20, 18, 920, 62, '#1c1224d0', 14); Z.text(c, `Runde ${s.stufe + 1}: ${r.g} Gläser`, 40, 50, 26, '#fff', 'left'); const q = klemm(s.zeit / r.zeit, 0, 1); Z.text(c, 'Geduld', 372, 50, 24, '#fff', 'right'); Z.kasten(c, 386, 39, 214, 22, '#ffffff22', 11); if (q > .03) Z.kasten(c, 386, 39, 214 * q, 22, q < .3 ? '#ff6b57' : '#7fd08a', 11); Z.text(c, 'Ausgleich', 740, 50, 24, '#fff', 'right'); Z.kasten(c, 754, 39, 166, 22, '#ffffff22', 11); if (s.kraft > .06) Z.kasten(c, 754, 39, 166 * s.kraft, 22, s.leer ? '#9aa3b5' : '#ffc94a', 11);
+      const text = s.fall ? s.grund : s.da > 0 ? 'Zum Wohl!' : s.x < 330 && s.zeit > r.zeit - 5 ? ['Sanft anfahren, sanft bremsen', 'Lass die Gäste vorbei', 'Rote Lampe heißt warten', 'Hohe Türme schwingen länger nach', 'Sieben Gläser, ganz ruhig'][s.stufe] : ''; if (text) Z.text(c, text, B / 2, 116, 34, '#fff'); if (s.blende > 0) { c.globalAlpha = s.blende; Z.grund(c, '#1c1224'); c.globalAlpha = 1; }
+    },
+    demo(s) {
+      const r = s.r; let v = 270 - r.g * 8; const brems = d => Math.max(0, d) * .95; for (const q of r.s) if (q > s.x - 4) v = Math.min(v, 85 + brems(q - s.x - 10)); for (const d of s.D) { const w = d.x - s.x; if (w > 0 && (d.zu || d.bald && w > 60 || d.t % d.takt / d.takt > .7 && w > 110)) v = Math.min(v, brems(w - 66)); }
+      for (const m of s.M) { const w = m.x - s.x; if (w > 20 && !m.pause && (Math.abs(m.p) < .4 || Math.sign(m.p) !== m.z && Math.abs(m.p) < .85 && w > 100)) v = Math.min(v, brems(w - 76)); } v = Math.min(v, brems(r.l - s.x + 20));
+      return { x: klemm(misch(s.v, v, .35) / 330 + s.dw * .25, -.3, 1), a: Math.abs(s.w) > .3 };
+    }
+  });
+}
+
+{
   // Ein Knopf: im richtigen Moment aus der Umlaufbahn springen
   const F = GRUPPEN.takt.farbe, JE = 8, STUFE = [{ r: [84, 76], luft: 130, tempo: 215, zerfall: 13, wippen: 0, grund: '#24163a' }, { r: [70, 62], luft: 150, tempo: 225, zerfall: 9, wippen: 46, grund: '#132a3f' }, { r: [58, 48], luft: 165, tempo: 225, zerfall: 6.5, wippen: 62, grund: '#3a1626' }], FLUG = 470;
   const HAUT = [['#f2a65a', '#d9803a'], ['#7fc8c2', '#4f9d9c'], ['#e8d5a3', '#c4a565'], ['#e06aa0', '#b5457a'], ['#8f9be8', '#6370c4'], ['#d9644a', '#a94431']];
@@ -1614,6 +2057,158 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
       Z.kasten(c, 24, 22, 330, 12, '#ffffff22', 6); Z.kasten(c, 24, 22, 330 * s.n / (JE * 3), 12, F, 6); for (const q of [1, 2]) Z.kasten(c, 24 + 110 * q - 2, 17, 4, 22, '#fff'); Z.text(c, `Planet ${s.n} von ${JE * 3}`, 24, 58, 24, FARBE.hell, 'left'); if (s.kette > 1) Z.text(c, `Tempo x${Math.min(5, s.kette)}`, 24, 90, 24, '#ffd873', 'left'); for (let i = 0; i < 3; i++) Z.wesen(c, B - 40 - i * 44, 38, 15, i < s.leben ? '#fff3e0' : '#ffffff22');
     },
     demo(s) { if (s.flug || s.da < .35 || s.n >= s.P.length - 1) return {}; const v = tangente(s), o = { x: s.x, y: s.y, vx: v.x * FLUG, vy: v.y * FLUG }, z = s.P[s.n + 1]; const m = ort(z, s.zeit + .4), q = Math.abs((m.x - s.x) * v.y - (m.y - s.y) * v.x); if ((m.x - s.x) * v.x + (m.y - s.y) * v.y < 0 || q > 26) return {}; for (let i = 0; i < 110; i++) { const g = flieg(o, s.P, s.zeit + i / 60, 1 / 60, s.n); if (g > s.n) return { A: true }; if (g >= 0) return {}; } return {}; }
+  });
+}
+
+{
+  // Zeichen in die Luft malen: Die Spur wird neu abgetastet, auf einen Kasten normiert und mit Mustern verglichen.
+  const N = 32, BODEN = 486, MX = 92, MY = 410;
+  const ART = { kreis: { n: 'Kreis', f: '#5fb8ff' }, strich: { n: 'Strich', f: '#ff7a5c' }, v: { n: 'V', f: '#7fe08a' }, blitz: { n: 'Blitz', f: '#ffd24a' }, welle: { n: 'Welle', f: '#c79bff' } };
+  const kreisP = Array.from({ length: 33 }, (_, i) => [.5 + Math.sin(i / 32 * TAU) * .5, .5 - Math.cos(i / 32 * TAU) * .5]), sinus = (p, v) => Array.from({ length: 41 }, (_, i) => [i / 40, .5 - v * Math.sin(i / 40 * TAU * p) * .5]);
+  // Bilder zum Anzeigen (0 bis 1), zugleich die Vorlage für die Vorschau
+  const BILD = { kreis: kreisP, strich: [[0, .5], [1, .5]], v: [[.08, .05], [.5, .95], [.92, .05]], blitz: [[.72, 0], [.2, .56], [.8, .46], [.3, 1]], welle: sinus(1.5, .62) };
+  const neuTasten = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const w = l / (N - 1) || 1, R = [P[0].slice()]; let rest = w; for (let i = 1; i < P.length; i++) { let [ax, ay] = P[i - 1]; const [bx, by] = P[i]; let d = Math.hypot(bx - ax, by - ay); while (d >= rest && R.length < N) { ax += (bx - ax) * rest / d; ay += (by - ay) * rest / d; R.push([ax, ay]); d = Math.hypot(bx - ax, by - ay); rest = w; if (d < 1e-6) break; } rest -= d; } while (R.length < N) R.push(P[P.length - 1].slice()); return { R, l }; };
+  const kasten = P => { let a = 1e9, b = -1e9, u = 1e9, v = -1e9; for (const p of P) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); u = Math.min(u, p[1]); v = Math.max(v, p[1]); } return { x: a, y: u, w: b - a, h: v - u }; };
+  const norm = P => { const k = kasten(P), g = Math.max(k.w, k.h, 1e-6), w = Math.max(k.w, g * .3), h = Math.max(k.h, g * .3); return P.map(p => [(p[0] - k.x - k.w / 2) / w, (p[1] - k.y - k.h / 2) / h]); };
+  const MUSTER = []; const muster = (n, P) => { const R = norm(neuTasten(P).R); MUSTER.push([n, R], [n, R.slice().reverse()]); };
+  for (let i = 0; i < 16; i++) muster('kreis', kreisP.slice(i * 2, 32).concat(kreisP.slice(0, i * 2 + 1)));
+  muster('v', BILD.v); muster('v', [[0, 0], [.35, .8], [.5, 1], [.65, .8], [1, 0]]); muster('blitz', BILD.blitz); muster('blitz', BILD.blitz.map(p => [1 - p[0], p[1]])); muster('blitz', [[0, 0], [1, 0], [0, 1], [1, 1]]); muster('blitz', [[.6, 0], [.1, .6], [.9, .4], [.4, 1]]);
+  for (const p of [1, 1.5, 2, 2.5, 3]) for (const v of [-1, 1]) muster('welle', sinus(p, v));
+  const erkenne = P => { if (P.length < 2) return null; const { R, l } = neuTasten(P); if (l < 45) return null; const [a, b] = [R[0], R[N - 1]], dx = b[0] - a[0], dy = b[1] - a[1], s = Math.hypot(dx, dy) || 1e-6; let q = 0; for (const p of R) q = Math.max(q, Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / s); if (s > l * .72 && q < s * .14) return 'strich'; const V = norm(R); let best = .34, n = null; for (const [name, M] of MUSTER) { let d = 0; for (let i = 0; i < N; i++) d += Math.hypot(V[i][0] - M[i][0], V[i][1] - M[i][1]); d /= N; if (d < best) { best = d; n = name; } } return n; };
+  // Wellen: [Zeichenvorrat, Zahl der Gegner, Zeichen je Gegner, Abstand, Tempo, Chef]
+  const WELLEN = [[['kreis', 'strich', 'v'], 5, 1, 2.1, 62], [['kreis', 'strich', 'v', 'blitz'], 7, 1, 1.7, 68], [['kreis', 'strich', 'v', 'blitz', 'welle'], 8, 1, 1.5, 74], [['kreis', 'strich', 'v', 'blitz', 'welle'], 7, 2, 2.1, 62], [['kreis', 'strich', 'v', 'blitz', 'welle'], 5, 2, 2.2, 64, 5]];
+  const lade = s => { s.G = []; s.herz = 3; s.rest = WELLEN[s.stufe][1]; s.warte = 1.2; s.chef = !!WELLEN[s.stufe][5]; s.P = null; s.tafel = 2; s.letzt = ''; s.d = null; };
+  const bild = (c, art, x, y, g, dicke, f = ART[art].f) => Z.linie(c, BILD[art].map(p => [x + (p[0] - .5) * g, y + (p[1] - .5) * g]), f, dicke);
+  const wahl = (s, L) => { let a; for (let i = 0; i < 9; i++) { a = aus(L); if (a !== s.letzt) break; } return s.letzt = a; };
+  Labor.neu({
+    id: 'zauberzeichen', titel: 'Zauberzeichen', gruppe: 'takt', neu2: true, satz: 'Mal das Zeichen in die Luft, das die Geister über dem Kopf tragen.', tasten: [['Maus gedrückt halten', 'Zeichen malen']], touch: { zeiger: true }, ziel: 'Fünf Wellen Geister wollen zu deinem Turm. Jedes richtige Zeichen trifft alle, die es gerade tragen.', vorbild: 'Magic Cat Academy',
+    ideen: ['Ein Postamt für Hexen: Jedes Paket trägt ein halb verwischtes Zeichen. Du malst es fertig, und was du malst, ist drin. Aus einem krummen Kreis wird ein sehr krummer Hund.', 'Ein Duell am selben Tisch: Beide malen gleichzeitig, und ein Gegenzauber ist das Zeichen des anderen rückwärts. Wer langsam malt, verrät sich.', 'Du erfindest deine Schrift selbst. Am Anfang zeichnest du fünf eigene Zeichen, später musst du sie im Sturm, auf dem Kopf und mit der falschen Hand wieder treffen.'],
+    neu() { const s = { stufe: 0, punkte: 0, t: 0, f: new Funken(), S: [], E: [], wort: null, weh: 0, ruck: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      s.t += dt; s.f.schritt(dt); s.weh = Math.max(0, s.weh - dt * 1.5); s.ruck = Math.max(0, s.ruck - dt * 4); s.tafel = Math.max(0, s.tafel - dt); if (s.wort && (s.wort.t -= dt) <= 0) s.wort = null; for (const p of s.S) p.t -= dt; s.S = s.S.filter(p => p.t > 0); for (const p of s.E) p.t -= dt; s.E = s.E.filter(p => p.t > 0);
+      const w = WELLEN[s.stufe];
+      s.warte -= dt; if (s.warte <= 0 && (s.rest > 0 || s.chef)) { const chef = s.rest === 0; if (chef) s.chef = false; else s.rest--; s.warte = w[3] * zufall(.85, 1.15) + (s.rest === 0 ? 1.5 : 0); const Q = [], n = chef ? w[5] : w[2]; for (let i = 0; i < n; i++) Q.push(wahl(s, w[0])); s.spur = ((s.spur ?? 0) + 1 + (Math.random() * 2 | 0)) % 4; s.G.push({ x: B + 40, y: chef ? 300 : 178 + s.spur * 88, Q, r: chef ? 58 : 27, v: chef ? 34 : w[4], chef, zu: 0, weh: 0, w: zufall(TAU) }); }
+      // malen
+      if (e.z) { if (!s.P) s.P = []; const l = s.P[s.P.length - 1]; if (!l || Math.hypot(e.zx - l[0], e.zy - l[1]) > 4) { if (s.P.length < 500) s.P.push([e.zx, e.zy]); if (Math.random() < .5) s.f.stoss(e.zx, e.zy, '#ffe9a8', 1, 60); } }
+      else if (s.P) {
+        const P = s.P, a = erkenne(P); s.P = null; if (P.length > 3) {
+          const k = kasten(P), mx = klemm(k.x + k.w / 2, 120, B - 120), my = klemm(k.y + k.h / 2, 150, 430); s.S.push({ P, f: a ? ART[a].f : '#7a8094', t: .5 }); let n = 0;
+          if (a) { for (const g of s.G) if (g.Q[0] === a && g.x < B + 10) { n++; g.Q.shift(); g.weh = 1; g.zu = g.chef ? 190 : 260; s.E.push({ a, x: g.x, y: g.y, t: .4 }); s.f.stoss(g.x, g.y, ART[a].f, g.Q.length ? 12 : 26, 330); if (!g.Q.length) { g.tot = true; s.punkte += g.chef ? 100 : 10 * n; } else s.punkte += 5; } if (n) { s.ruck = 1; Ton.spiel('gut'); a === 'blitz' ? Ton.zisch(.25, 2500, .4, 300) : Ton.spiel('treffer'); } else Ton.spiel('tick'); } else Ton.spiel('schlecht');
+          s.wort = { x: mx, y: my, n: a ? n > 1 ? ART[a].n + ' ×' + n : ART[a].n : 'Unklar', f: a ? ART[a].f : '#aab', t: .8 };
+        }
+      }
+      for (const g of s.G) { g.weh = Math.max(0, g.weh - dt * 3); g.w += dt * 4; if (g.zu > 0) { g.x = Math.min(B + 20, g.x + g.zu * dt); g.zu -= 500 * dt; } else { const dx = MX - g.x, dy = MY - 10 - g.y, l = Math.hypot(dx, dy) || 1, nah = g.x < 330; g.x -= g.v * dt * (nah ? -dx / l : 1); if (nah) g.y += g.v * dt * dy / l; if (l < 48 + g.r * .5) { g.tot = true; s.herz -= g.chef ? 3 : 1; s.weh = 1; s.f.stoss(MX, MY - 20, '#ff6b57', 30, 340); Ton.spiel('knall'); } } } s.G = s.G.filter(g => !g.tot);
+      if (s.herz <= 0) { lade(s); s.wort = { x: B / 2, y: 330, n: 'Noch einmal diese Welle', f: '#ffb0a4', t: 1.6 }; return; }
+      if (!s.G.length && s.rest === 0 && !s.chef) { if (s.stufe === WELLEN.length - 1) { s.fertig = 'sieg'; s.meldung = 'Der Turm steht, alle fünf Wellen sind verpufft'; } else { s.stufe++; lade(s); Ton.spiel('sieg'); } }
+    },
+    male(c, s) {
+      const g = c.createLinearGradient(0, 0, 0, BODEN); g.addColorStop(0, '#1b1436'); g.addColorStop(.7, '#4a2a62'); g.addColorStop(1, '#8a3f74'); c.fillStyle = g; c.fillRect(0, 0, B, H); c.save(); if (s.weh > .5) c.translate(Math.sin(s.t * 90) * 7 * s.weh, 0); else if (s.ruck > .3) c.translate(0, Math.sin(s.t * 80) * 3 * s.ruck);
+      Z.kreis(c, 250, 200, 52, '#ffe7c2'); for (const [x, y, r] of [[234, 184, 12], [270, 210, 15], [238, 224, 7]]) Z.kreis(c, x, y, r, '#f3d2a8'); for (let i = 0; i < 40; i++) { c.globalAlpha = .35 + .35 * Math.sin(s.t * 2 + i * 1.7); c.fillStyle = '#fff'; c.fillRect((i * 173) % B, 70 + (i * 97) % 280, 3, 3); } c.globalAlpha = 1;
+      Z.vieleck(c, [[0, BODEN], [0, 430], [180, 400], [360, 445], [560, 395], [760, 440], [960, 405], [960, BODEN]], '#3a2150'); c.fillStyle = '#22143a'; c.fillRect(-10, BODEN - 12, B + 20, 130);
+      // Turm und Zauberer
+      Z.kasten(c, 40, MY + 22, 104, 70, '#6d5a8c', 4); for (let i = 0; i < 4; i++) Z.kasten(c, 34 + i * 31, MY + 8, 22, 20, '#8a75ad', 3); Z.kasten(c, 78, MY + 48, 26, 36, '#ffcf6b', [13, 13, 0, 0]);
+      { const y = MY - 16 + Math.sin(s.t * 3) * 2, m = s.P && s.P.length ? s.P[s.P.length - 1] : [600, 300]; Z.vieleck(c, [[MX - 30, y + 26], [MX, y - 10], [MX + 30, y + 26]], '#e06aa0'); Z.wesen(c, MX, y, 24, '#ffd9b8', m[0] - MX, m[1] - y); Z.vieleck(c, [[MX - 32, y - 12], [MX - 4, y - 74], [MX + 32, y - 12]], '#e06aa0'); Z.kasten(c, MX - 38, y - 18, 76, 10, '#ffc94a', 5); const a = Math.atan2(m[1] - y, m[0] - MX), hx = MX + 26, hy = y + 12; Z.linie(c, [[hx, hy], [hx + Math.cos(a) * 34, hy + Math.sin(a) * 34]], '#f1ece0', 6); Z.kreis(c, hx + Math.cos(a) * 36, hy + Math.sin(a) * 36, s.P ? 9 + Math.sin(s.t * 30) * 2 : 5, '#ffe9a8'); }
+      for (const g of s.G.slice().sort((a, b) => b.x - a.x)) { const y = g.y + Math.sin(g.w) * 5, r = g.r, f = g.weh > .4 ? '#ffffff' : g.chef ? '#d8c4ff' : '#efe9ff'; c.beginPath(); c.moveTo(g.x - r, y); c.lineTo(g.x - r, y + r * 1.05); for (let i = 0; i <= 6; i++) c.lineTo(g.x - r + i * r / 3, y + r * (i % 2 ? .8 : 1.2) + Math.sin(g.w * 2 + i) * 2); c.lineTo(g.x + r, y); c.fillStyle = f; c.fill(); Z.wesen(c, g.x, y, r, f, -1, .2); if (g.chef) Z.vieleck(c, [[g.x - 34, y - 44], [g.x - 40, y - 82], [g.x - 16, y - 64], [g.x, y - 90], [g.x + 16, y - 64], [g.x + 40, y - 82], [g.x + 34, y - 44]], '#ffc94a'); const n = g.Q.length, b = 48 * n + 8, by = y - r - (g.chef ? 66 : 32), bx = g.x < B ? klemm(g.x, b / 2 + 8, B - b / 2 - 8) : g.x; Z.kasten(c, bx - b / 2, by - 24, b, 48, '#150e29e8', 14, ART[g.Q[0]].f, 3); g.Q.forEach((a, i) => { c.globalAlpha = i ? .5 : 1; bild(c, a, bx - b / 2 + 28 + i * 48, by, i ? 22 : 30, i ? 4 : 6); }); c.globalAlpha = 1; }
+      for (const e of s.E) { const q = 1 - e.t / .4, f = ART[e.a].f; c.globalAlpha = 1 - q; if (e.a === 'blitz') { const P = [[e.x + 40, -10]]; for (let i = 1; i < 6; i++) P.push([e.x + 40 - 40 * i / 6 + (i % 2 ? 24 : -24), e.y * i / 6]); P.push([e.x, e.y]); Z.linie(c, P, '#fff', 14); Z.linie(c, P, f, 7); } else { bild(c, e.a, e.x, e.y, 50 + q * 150, 14 * (1 - q) + 2); Z.linie(c, [[MX + 40, MY - 20], [e.x, e.y]], f, 5); } c.globalAlpha = 1; }
+      for (const p of s.S) { c.globalAlpha = p.t * 1.8; Z.linie(c, p.P, p.f, 10 + (0.5 - p.t) * 30); c.globalAlpha = 1; }
+      if (s.P && s.P.length) { c.globalAlpha = .3; Z.linie(c, s.P, '#ffb7e0', 24); c.globalAlpha = 1; Z.linie(c, s.P, '#fff3c9', 9); const l = s.P[s.P.length - 1]; Z.kreis(c, l[0], l[1], 13, '#fff'); }
+      s.f.male(c); c.restore();
+      // Merkleiste unten
+      const V = WELLEN[s.stufe][0]; V.forEach((a, i) => { const x = B / 2 + (i - (V.length - 1) / 2) * 150; Z.kasten(c, x - 66, 508, 132, 74, '#120b24', 14, ART[a].f + '88', 2); bild(c, a, x - 34, 545, 36, 6); Z.text(c, ART[a].n, x + 24, 546, 24, ART[a].f); });
+      for (let i = 0; i < 3; i++) { const x = 34 + i * 38, f = i < s.herz ? '#ff6b7d' : '#ffffff26'; Z.kreis(c, x - 7, 32, 9, f); Z.kreis(c, x + 7, 32, 9, f); Z.vieleck(c, [[x - 15, 36], [x, 53], [x + 15, 36]], f); } Z.text(c, `Welle ${s.stufe + 1} von 5`, B - 24, 38, 26, '#fff', 'right');
+      if (s.tafel > 0) { c.globalAlpha = Math.min(1, s.tafel * 2); Z.text(c, s.stufe === 0 ? 'Mal das Zeichen, das der Geist trägt' : ['', 'Neu: der Blitz', 'Neu: die Welle', 'Jetzt zwei Zeichen nacheinander', 'Am Ende kommt der König'][s.stufe], B / 2, 90, 36, '#fff'); c.globalAlpha = 1; }
+      if (s.wort) { c.globalAlpha = Math.min(1, s.wort.t * 3); c.lineWidth = 8; c.strokeStyle = '#150e29'; c.font = '700 44px Bahnschrift,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(s.wort.n, s.wort.x, s.wort.y); Z.text(c, s.wort.n, s.wort.x, s.wort.y, 44, s.wort.f); c.globalAlpha = 1; }
+    },
+    erkenne, BILD,
+    demo(s) {
+      if (!s.d) { const g = s.G.filter(g => g.x < 880).sort((a, b) => a.x - b.x)[0]; if (!g) return {}; s.d = { a: g.Q[0], n: 0, x: klemm(g.x - 40, 330, 720), y: 290 }; }
+      const d = s.d, n = d.n++; if (n < 8) return {}; if (n > 40) { if (n > 52) s.d = null; return {}; } const P = d.R ??= neuTasten(BILD[d.a]).R, p = P[Math.min(N - 1, n - 8)]; return { z: true, zx: d.x + (p[0] - .5) * 210 + Math.sin(n) * 4, zy: d.y + (p[1] - .5) * 210 + Math.cos(n * 1.3) * 4 };
+    }
+  });
+}
+
+{
+  // Vier Säle, eine Nacht. Verändert wird nur, was du gerade nicht siehst.
+  const F = GRUPPEN.wissen.farbe, OY = 56, UY = 486, BO = 392;   // Bild von OY bis UY, Boden ab BO
+  const NAME = { bild: 'Bild', statue: 'Statue', vase: 'Vase', stuhl: 'Stuhl', uhr: 'Standuhr', pflanze: 'Palme', saurier: 'Saurier', lampe: 'Lampe', ritter: 'Rüstung', maske: 'Maske', kiste: 'Truhe' };
+  // Was je Art schiefgehen kann. mehr und gestalt gehören zum Saal, nicht zum Ding
+  const KANN = { bild: ['schief', 'weg', 'augen', 'kopf'], statue: ['dreh', 'weg', 'arm'], vase: ['kopf', 'weg', 'gross'], stuhl: ['dreh', 'weg', 'kopf'], uhr: ['augen', 'weg', 'gross'], pflanze: ['weg', 'gross'], saurier: ['dreh', 'augen'], lampe: ['schief', 'weg'], ritter: ['augen', 'arm', 'weg'], maske: ['kopf', 'augen', 'weg'], kiste: ['auf', 'weg'] };
+  const WAS = { schief: 'hängt schief', weg: 'ist verschwunden', augen: 'sieht dich an', kopf: 'steht kopf', dreh: 'hat sich gedreht', arm: 'hebt den Arm', gross: 'ist gewachsen', auf: 'steht offen', mehr: 'war vorher nicht da' };
+  // [Art, x, y, Farbe, Breite, Höhe], y ist die Unterkante, bei Hängendem die Mitte
+  const SAAL = [
+    { n: 'Ahnen', w: '#3b3f5e', D: [['bild', 130, 200, '#a8643c'], ['bild', 330, 180, '#4f7fa8'], ['bild', 560, 200, '#6f9a52'], ['bild', 800, 185, '#a8506f'], ['stuhl', 240, 440, '#c09050'], ['pflanze', 460, 440, '#5f9a5a'], ['kiste', 700, 445, '#9a6a3c']], M: ['stuhl', 890, 445, '#c09050'] },
+    { n: 'Statuen', w: '#2f4a4e', D: [['statue', 130, 440, '#c8cfd4'], ['statue', 370, 440, '#c8cfd4'], ['statue', 610, 440, '#c8cfd4'], ['vase', 250, 445, '#c76b4a'], ['lampe', 490, 56, '#e8c565'], ['bild', 850, 200, '#8a6fb8'], ['vase', 760, 445, '#4f8fb0']], M: ['vase', 890, 450, '#c76b4a'] },
+    { n: 'Uhren', w: '#4a3f38', D: [['uhr', 120, 440, '#8a5a34'], ['uhr', 300, 440, '#6d4a5a'], ['maske', 440, 180, '#c79a4a'], ['maske', 580, 180, '#5fa090'], ['stuhl', 510, 445, '#b06a5a'], ['ritter', 710, 445, '#a8b4c0'], ['lampe', 850, 56, '#e8c565']], M: ['uhr', 868, 440, '#8a5a34'] },
+    { n: 'Saurier', w: '#354a38', D: [['saurier', 400, 440, '#e4dcc4'], ['pflanze', 80, 445, '#5f9a5a'], ['ritter', 720, 445, '#a8b4c0'], ['kiste', 860, 450, '#9a6a3c'], ['bild', 850, 185, '#b08a3c'], ['lampe', 160, 56, '#e8c565']], M: ['kiste', 600, 458, '#9a6a3c'] }];
+  const GR = { bild: [120, 150], statue: [100, 270], vase: [76, 120], stuhl: [84, 130], uhr: [96, 270], pflanze: [110, 190], saurier: [400, 290], lampe: [110, 130], ritter: [104, 250], maske: [96, 130], kiste: [120, 90] }, mitte = a => a === 'bild' || a === 'maske', haengt = a => a === 'lampe';
+  const auge = (c, x, y, r) => { Z.kreis(c, x, y, r, '#fff6c0'); Z.kreis(c, x, y, r * .45, '#c01818'); };
+  // Zeichnet ein Ding um (0,0), z ist die Veränderung oder ''
+  const ding = (c, a, x, y, f, z, t) => {
+    if (z === 'weg') return; const [w, h] = GR[a], my = mitte(a) ? 0 : haengt(a) ? h / 2 : -h / 2; c.save(); c.translate(x, y); if (!mitte(a) && !haengt(a)) { c.beginPath(); c.ellipse(0, 0, w * .55, 9, 0, 0, TAU); c.fillStyle = '#00000055'; c.fill(); }
+    if (z === 'gross') c.scale(1.32, 1.32); if (z === 'dreh') c.scale(-1, 1); if (z === 'schief') c.rotate(a === 'lampe' ? .5 : .3); if (z === 'kopf') { c.translate(0, my * 2); c.scale(1, -1); if (mitte(a)) c.translate(0, 0); }
+    const K = (x, y, w, h, q, r = 0, d) => Z.kasten(c, x, y, w, h, q, r, d), r = '#00000066';
+    if (a === 'bild') { K(-60, -75, 120, 150, '#c9a24a', 4, r); K(-48, -63, 96, 126, '#2c2433'); Z.vieleck(c, [[-40, 63], [-26, 18], [26, 18], [40, 63]], f); Z.kreis(c, 0, -12, 27, '#e0b894'); c.beginPath(); c.arc(0, -18, 28, Math.PI, TAU); c.fillStyle = '#4a342a'; c.fill(); if (z === 'augen') { auge(c, -12, -8, 13); auge(c, 12, -8, 13); } else for (const q of [-11, 11]) Z.linie(c, [[q - 5, -8], [q + 5, -8]], '#3a2a22', 3); Z.linie(c, [[-7, 6], [7, 6]], '#8a4a3a', 3); }
+    if (a === 'statue') { K(-48, -62, 96, 62, '#6f7a80', 4, r); K(-54, -72, 108, 14, '#8a959b', 3); Z.vieleck(c, [[-30, -72], [-24, -190], [24, -190], [34, -72]], f, r); if (z === 'arm') { Z.linie(c, [[-18, -180], [-44, -215], [-36, -262]], f, 16); } else Z.linie(c, [[-20, -178], [-34, -130], [-14, -112]], f, 16); Z.linie(c, [[20, -178], [52, -150], [74, -182]], f, 16); Z.kreis(c, 74, -188, 10, f); Z.kreis(c, 6, -218, 25, f, r); Z.vieleck(c, [[28, -224], [42, -212], [28, -208]], f); Z.kreis(c, 16, -222, 4, '#5a6468'); }
+    if (a === 'vase') { Z.vieleck(c, [[-16, 0], [-36, -52], [-18, -92], [-26, -118], [26, -118], [18, -92], [36, -52], [16, 0]], f, r); K(-32, -62, 64, 14, '#f3e2b8'); Z.linie(c, [[-26, -38], [-13, -28], [0, -38], [13, -28], [26, -38]], '#f3e2b8', 4); }
+    if (a === 'stuhl') { K(-36, -130, 14, 130, f, 4, r); K(22, -58, 12, 58, f, 4, r); K(-36, -66, 74, 16, f, 5, r); K(-24, -76, 58, 12, '#a03c3c', 5); Z.linie(c, [[-29, -120], [-29, -76]], '#ffffff44', 4); }
+    if (a === 'uhr') { K(-44, -240, 88, 240, f, 6, r); Z.vieleck(c, [[-50, -238], [0, -272], [50, -238]], f, r); if (z === 'augen') { Z.kreis(c, 0, -194, 34, '#1a1010', '#c9a24a', 5); auge(c, -13, -198, 11); auge(c, 13, -198, 11); } else { Z.kreis(c, 0, -194, 34, '#f1ead6', '#c9a24a', 5); Z.linie(c, [[0, -194], [0, -218]], '#222', 5); Z.linie(c, [[0, -194], [16, -186]], '#222', 5); } K(-26, -146, 52, 116, '#20181a', 4); const p = Math.sin(t * 3) * 12; Z.linie(c, [[0, -142], [p, -62]], '#c9a24a', 4); Z.kreis(c, p, -58, 12, '#e8c565'); }
+    if (a === 'pflanze') { for (let i = 0; i < 7; i++) { const b = -Math.PI / 2 + (i - 3) * .38; Z.linie(c, [[0, -60], [Math.cos(b) * 50, -70 + Math.sin(b) * 70], [Math.cos(b) * 74, -64 + Math.sin(b) * 90 + Math.abs(i - 3) * 14]], f, 11); } Z.vieleck(c, [[-32, -60], [32, -60], [22, 0], [-22, 0]], '#a8583c', r); }
+    if (a === 'saurier') { K(-190, -22, 390, 22, '#5a4a34', 4, r); Z.linie(c, [[-190, -130], [-120, -150], [-40, -165], [50, -160], [110, -210], [140, -250]], f, 15); for (let i = 0; i < 7; i++) { const x = -62 + i * 19; Z.linie(c, [[x, -162], [x + 12, -128], [x + 2, -100 - Math.abs(i - 3) * 6]], f, 7); } for (const x of [-70, 60]) Z.linie(c, [[x, -156], [x + 16, -88], [x - 4, -26], [x + 22, -26]], f, 13); Z.vieleck(c, [[116, -272], [160, -286], [214, -262], [212, -248], [160, -246], [206, -234], [200, -222], [136, -232]], f, r); if (z === 'augen') { auge(c, 156, -266, 13); } else Z.kreis(c, 156, -266, 8, '#2a2a20'); }
+    if (a === 'lampe') { Z.linie(c, [[0, 0], [0, 66]], '#1a1a1a', 5); Z.vieleck(c, [[-20, 62], [20, 62], [50, 104], [-50, 104]], f, r); Z.kreis(c, 0, 108, 13, '#fff6d0'); }
+    if (a === 'ritter') { K(-44, -14, 88, 14, '#4a5058', 3); K(-28, -92, 22, 80, f, 5, r); K(6, -92, 22, 80, f, 5, r); K(-36, -178, 72, 92, f, 12, r); if (z === 'arm') Z.linie(c, [[34, -166], [60, -200], [50, -246]], f, 19); else Z.linie(c, [[34, -166], [50, -126], [42, -92]], f, 19); Z.linie(c, [[-34, -166], [-50, -126], [-40, -92]], f, 19); K(-26, -236, 52, 56, f, 14, r); K(-20, -216, 40, 13, '#14161a', 3); Z.linie(c, [[0, -236], [-16, -258]], '#c04848', 10); if (z === 'augen') { Z.kreis(c, -9, -210, 7, '#ff3a2a'); Z.kreis(c, 9, -210, 7, '#ff3a2a'); } Z.linie(c, [[0, -170], [0, -100]], '#00000033', 3); }
+    if (a === 'maske') { Z.vieleck(c, [[-42, -58], [42, -58], [46, 0], [0, 64], [-46, 0]], f, r); if (z === 'augen') { auge(c, -18, -18, 13); auge(c, 18, -18, 13); } else for (const q of [-18, 18]) Z.linie(c, [[q - 10, -18], [q + 10, -18]], '#1c1712', 8); Z.linie(c, [[-26, -44], [26, -44]], '#f3e2b8', 6); Z.linie(c, [[0, -8], [0, 12]], '#1c171288', 6); Z.linie(c, [[-14, 28], [14, 28]], '#1c1712', 6); }
+    if (a === 'kiste') { if (z === 'auf') { K(-58, -110, 116, 34, f, 8, r); K(-54, -78, 108, 30, '#0a0808'); auge(c, -14, -64, 8); auge(c, 14, -64, 8); } else K(-60, -88, 120, 40, f, 14, r); K(-60, -56, 120, 56, f, 4, r); K(-44, -56, 10, 56, '#c9a24a'); K(34, -56, 10, 56, '#c9a24a'); K(-10, -60, 20, 24, '#e8c565', 4); }
+    c.restore();
+  };
+  const gestalt = (c, x, t) => { c.save(); c.translate(x, 450 + Math.sin(t * 1.3) * 3); Z.vieleck(c, [[-38, 0], [-46, -170], [-22, -214], [22, -214], [46, -170], [38, 0]], '#050507'); Z.kreis(c, 0, -232, 34, '#050507'); Z.linie(c, [[-42, -165], [-56, -50]], '#050507', 14); Z.linie(c, [[42, -165], [56, -50]], '#050507', 14); if (t % 4 > .15) for (const q of [-12, 12]) Z.kreis(c, q, -236, 5, '#fff'); c.restore(); };
+  const kiste = (a, x, y, g = 1) => { const [w, h] = GR[a]; return [x - w / 2 * g, mitte(a) ? y - h / 2 : haengt(a) ? y : y - h * g, w * g, h * g]; }, drin = (e, q, p = 10) => e.zx > q[0] - p && e.zx < q[0] + q[2] + p && e.zy > q[1] - p && e.zy < q[1] + q[3] + p;
+  // Fünf Stunden zu 22 Sekunden. abstand: Pause zwischen Veränderungen, frist: so lange darf sie stehen bleiben
+  const STUNDE = [{ a: 5.5, f: 22 }, { a: 4.6, f: 20 }, { a: 4, f: 18 }, { a: 3.5, f: 17 }, { a: 3, f: 16 }], LANG = 22, MAXF = 4, HOCH = { gestalt: 'Da stand jemand' };
+  const stunde = s => { s.zt = 0; s.V = []; s.fehl = 0; s.neuIn = s.stufe ? 2.5 : 7; }, sag = (s, m, f, d = 2.2) => { s.m = m; s.mf = f; s.mt = d; };
+  const stoeren = s => { // legt eine neue Veränderung in einen Saal, den du nicht siehst
+    const frei = [0, 1, 2, 3].filter(i => i !== s.k && s.V.filter(v => v.k === i).length < 2); if (!frei.length || s.V.length > 4) return; const k = aus(frei), S = SAAL[k], r = Math.random(); let v;
+    if (r < .1 + s.stufe * .03 && s.stufe > 1 && !s.V.some(v => v.z === 'gestalt')) v = { k, z: 'gestalt', i: -1, x: [640, 700, 650, 270][k] }; else if (r < .32 && !s.V.some(v => v.k === k && v.z === 'mehr')) v = { k, z: 'mehr', i: -1 }; else { const i = Math.random() * S.D.length | 0; if (s.V.some(v => v.k === k && v.i === i)) return; let Q = KANN[S.D[i][0]]; if (s.stufe < 2) Q = Q.filter(z => z !== 'augen'); v = { k, i, z: aus(Q) }; if (v.z === s.letzt) v.z = aus(Q); s.letzt = v.z; } v.t = 0; s.V.push(v);
+  };
+  const name = v => { if (v.z === 'gestalt') return HOCH.gestalt; const d = v.z === 'mehr' ? SAAL[v.k].M : SAAL[v.k].D[v.i]; return `${NAME[d[0]]} ${WAS[v.z]}`; };
+  const flaeche = v => { if (v.z === 'gestalt') return [v.x - 55, 180, 110, 275]; const d = v.z === 'mehr' ? SAAL[v.k].M : SAAL[v.k].D[v.i]; return kiste(d[0], d[1], d[2], v.z === 'gross' ? 1.32 : 1); };
+  const wechsel = (s, k) => { if (k === s.k) return; s.k = k; s.rausch = 1; s.seit = 0; Ton.zisch(.09, 2400, .22, 700); };
+  Labor.neu({
+    id: 'beobachter', titel: 'Nachtwache', gruppe: 'wissen', neu2: true, satz: 'Vier Kameras, ein Museum. Sobald du wegsiehst, stimmt vielleicht etwas nicht mehr.',
+    tasten: [['Maus', 'antippen, was nicht stimmt'], ['Pfeile links, rechts', 'Kamera wechseln']], touch: { knueppel: false, a: '', b: '', zeiger: true },
+    ziel: 'Merk dir die vier Säle. Tipp an, was sich verändert hat, auch die leere Stelle, wo etwas fehlt. Vier Fehler oder verpasste Dinge, und die Stunde beginnt von vorn.', vorbild: 'I’m on Observation Duty',
+    ideen: ['Nachtwache im Zoo: Über Kameras zählst du schlafende Tiere. Gegen drei sind es immer mehr, als im Bestandsbuch stehen, und der Pfleger am Telefon klingt jede Nacht ein bisschen anders.', 'Zu zweit im selben Ferienhaus: Einer verstellt heimlich drei Dinge, der andere kommt aus der Küche zurück und muss sie finden. Dann wird getauscht, und die Verstecke werden immer frecher.', 'Du restaurierst ein riesiges Wimmelbild. Jeden Morgen hat jemand darin weitergelebt, und aus den kleinen Unterschieden liest du einen Kriminalfall, der sich im Bild abspielt.'],
+    neu() { const s = { stufe: 0, punkte: 0, f: new Funken(), k: 0, rausch: 0, seit: 0, ruck: 0, alt: 0, puls: 0, mt: 0, m: '', mf: '#fff', ok: null, gesehen: [0, 0, 0, 0] }; stunde(s); sag(s, 'Präg dir alle vier Säle ein', '#fff', 6); return s; },
+    schritt(s, e, dt) {
+      s.f.schritt(dt); s.rausch = Math.max(0, s.rausch - dt * 4); s.ruck = Math.max(0, s.ruck - dt * 2.5); s.mt -= dt; s.seit += dt; s.gesehen[s.k] += dt; if (s.ok && (s.ok.t -= dt) <= 0) s.ok = null;
+      if (s.pause > 0) { s.pause -= dt; if (s.pause <= 0) { stunde(s); s.k = 0; sag(s, 'Dieselbe Stunde, neuer Versuch', '#fff'); } return; }
+      const S = STUNDE[s.stufe]; s.zt += dt; const r = e.x > .5 ? 1 : e.x < -.5 ? -1 : 0; if (r && r !== s.alt) wechsel(s, (s.k + r + 4) % 4); s.alt = r;
+      s.puls -= dt * (1 + s.V.length * .45); if (s.puls <= 0) { s.puls = 1.5; Ton.ton(48, .3, .16 + s.V.length * .05, 'sine', 36); if (s.stufe > 1 && Math.random() < .12) Ton.ton(900, 1.4, .025, 'sine', 640); }
+      if ((s.neuIn -= dt) <= 0) { stoeren(s); s.neuIn = S.a * zufall(.75, 1.25); }
+      const strafe = m => { s.fehl++; s.ruck = 1; Ton.spiel('schlecht'); sag(s, m, '#ff9a8c', 2.8); if (s.fehl >= MAXF) { s.pause = 2.6; Ton.spiel('knall'); sag(s, 'Das Museum gehört jetzt den anderen', '#ff6b57', 2.6); } };
+      for (const v of s.V) { v.t += dt * (v.k === s.k ? .5 : 1); if (v.t > S.f) { v.aus = true; strafe(`Verpasst in ${v.k + 1}: ${name(v)}`); if (v.k === s.k) s.rausch = 1; break; } } s.V = s.V.filter(v => !v.aus); if (s.pause > 0) return;
+      if (s.zt >= LANG) { if (s.stufe + 1 >= STUNDE.length) { s.fertig = 'sieg'; s.meldung = `Sechs Uhr, die Sonne geht auf. ${s.punkte} Dinge zurechtgerückt.`; Ton.spiel('sieg'); return; } s.stufe++; s.zt = 0; s.fehl = Math.max(0, s.fehl - 1); sag(s, `${s.stufe + 1} Uhr. Es wird unruhiger`, '#ffc94a'); Ton.ton(330, .9, .2, 'sine', 325); Ton.ton(330, .9, .2, 'sine', 325, .5); }
+      if (!e.Z) return; if (e.zy > UY) { const k = Math.floor((e.zx - 12) / 234); if (k >= 0 && k < 4) wechsel(s, k); return; } if (e.zy < OY) return;
+      const L = s.V.filter(v => v.k === s.k && drin(e, flaeche(v))); if (L.length) { const v = L[0], q = flaeche(v); s.V = s.V.filter(w => w !== v); s.punkte++; s.f.stoss(q[0] + q[2] / 2, q[1] + q[3] / 2, v.z === 'gestalt' ? '#fff' : '#ffc94a', 26, 340); s.ok = { q, t: .6, f: '#7fd08a' }; s.rausch = .5; Ton.spiel('gut'); sag(s, v.z === 'gestalt' ? 'Da war niemand. Bestimmt nicht' : `Richtig: ${name(v)}`, '#a8ecb0'); return; }
+      const d = SAAL[s.k].D.slice().reverse().find(d => drin(e, kiste(d[0], d[1], d[2]), 0)); if (d) { s.ok = { q: kiste(d[0], d[1], d[2]), t: .6, f: '#ff6b57' }; strafe(`Falscher Alarm: ${NAME[d[0]]} war schon so`); }
+    },
+    male(c, s, t) {
+      const S = SAAL[s.k]; Z.grund(c, '#0b0d12'); c.save(); c.beginPath(); c.rect(0, OY, B, UY - OY); c.clip(); c.translate(Math.sin(t * 70) * s.ruck * 6, 0); Z.kasten(c, -10, OY, B + 20, BO - OY, S.w); for (let i = 0; i < 9; i++) Z.kasten(c, i * 120 - 40, OY, 3, BO - OY, '#ffffff0c'); Z.kasten(c, -10, BO - 26, B + 20, 26, '#00000044'); Z.kasten(c, -10, BO, B + 20, UY - BO, '#6b5a48'); for (let i = 0; i < 12; i++) Z.linie(c, [[480 + (i - 5.5) * 80, BO], [480 + (i - 5.5) * 130, UY]], '#00000030', 3); Z.kasten(c, -10, BO, B + 20, UY - BO, '#1a1a2a66');
+      const D = S.D.map((d, i) => [d, s.V.find(v => v.k === s.k && v.i === i)?.z || '']); for (const v of s.V) if (v.k === s.k && v.z === 'mehr') D.push([S.M, '']); D.sort((a, b) => (haengt(a[0][0]) || mitte(a[0][0]) ? 0 : 1) - (haengt(b[0][0]) || mitte(b[0][0]) ? 0 : 1)); for (const [d, z] of D) ding(c, d[0], d[1], d[2], d[3], z, t); for (const v of s.V) if (v.k === s.k && v.z === 'gestalt') gestalt(c, v.x, t);
+      if (s.ok) Z.kasten(c, s.ok.q[0] - 8, s.ok.q[1] - 8, s.ok.q[2] + 16, s.ok.q[3] + 16, null, 10, s.ok.f, 6);
+      // Kamerabild: Dunkel am Rand, Zeilen, Rauschen
+      const g = c.createRadialGradient(480, 270, 230, 480, 270, 560); g.addColorStop(0, '#0a142800'); g.addColorStop(1, `rgba(4,8,20,${.62 + s.stufe * .05})`); c.fillStyle = g; c.fillRect(-10, OY, B + 20, UY - OY); c.fillStyle = '#00000022'; for (let y = OY; y < UY; y += 6) c.fillRect(-10, y, B + 20, 2); c.fillStyle = '#ffffff0a'; c.fillRect(-10, OY + (t * 60) % 430, B + 20, 26);
+      if (s.rausch > 0) for (let i = 0; i < 46 * s.rausch; i++) { c.fillStyle = `rgba(210,220,240,${zufall(.1, .6)})`; c.fillRect(zufall(-60, B), zufall(OY, UY), zufall(40, 300), zufall(3, 12)); } s.f.male(c); c.restore();
+      if (s.pause > 0) { Z.kasten(c, 0, OY, B, UY - OY, '#000000c8'); for (let i = 0; i < 9; i++) { const x = 100 + i * 95, y = 200 + (i * 71 % 5) * 45; for (const q of [-14, 14]) Z.kreis(c, x + q, y, 8 * Math.min(1, (2.6 - s.pause) * 1.6), '#fff'); } }
+      // Kopfzeile
+      Z.kreis(c, 26, 28, 9, t % 1.2 < .7 ? '#ff4a3a' : '#5a2420'); Z.text(c, `Kamera ${s.k + 1}: ${S.n}`, 46, 29, 25, '#fff', 'left'); const min = Math.floor(s.zt / LANG * 60); Z.text(c, `${s.stufe + 1}:${String(Math.min(59, min)).padStart(2, '0')} Uhr`, 480, 29, 30, '#ffc94a'); Z.text(c, 'Fehler', 772, 29, 23, '#b8bfd0', 'right'); for (let i = 0; i < MAXF; i++) Z.kreis(c, 802 + i * 40, 28, 13, i < s.fehl ? '#ff6b57' : '#262b38', '#4a5266');
+      if (s.mt > 0) { const w = s.m.length * 13.5 + 40; Z.kasten(c, 480 - w / 2, 448, w, 36, '#0b0d12e6', 12); Z.text(c, s.m, 480, 467, 25, s.mf); }
+      // Umschalter mit Merkbild
+      for (let i = 0; i < 4; i++) { const x = 12 + i * 236, an = i === s.k; Z.kasten(c, x, 498, 228, 92, an ? F : '#232838', 14, an ? '#d3c8ff' : '#454d66', 4); Z.text(c, String(i + 1), x + 34, 545, 42, an ? '#fff' : '#a9a0dd'); Z.text(c, SAAL[i].n, x + 66, 545, 28, an ? '#fff' : '#c6cbdc', 'left'); }
+    },
+    demo(s, t) { // schaut reihum und tippt nach kurzem Zögern an, was nicht stimmt
+      if (s.pause > 0) return {}; const v = s.V.find(v => v.k === s.k); if (v && s.seit > .9 && !(s.dw > s.zt)) { const q = flaeche(v); s.dw = s.zt + .8; return { zx: q[0] + q[2] / 2, zy: q[1] + q[3] / 2, z: true, Z: true }; } if (s.dw > s.zt + 2) s.dw = 0;
+      if (s.seit > 2 && !v) { const k = (s.k + 1) % 4; return { zx: 120 + k * 236, zy: 545, z: true, Z: true }; } return {};
+    }
   });
 }
 
@@ -1792,6 +2387,111 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
       s.f.male(c); c.restore(); Z.text(c, `Abgrund ${s.stufe + 1} von ${STUFEN.length}`, 24, 30, 26, '#cfc7f2', 'left'); for (let i = 0; i < Math.max(4, s.leben); i++) Z.wesen(c, B - 30 - i * 38, 30, 14, i < s.leben ? '#f1ecff' : '#2b2650', 0, 1); const T = zeig ? S.art === 'falsch' ? 'Folge dem gelben, das blaue lügt' : 'Merk dir den Weg' : s.art === 'fertig' ? s.sauber ? 'Fehlerfrei!' : 'Drüben!' : s.pos < 0 ? 'Jetzt du' : ''; if (T) Z.text(c, T, B / 2, 30, 30, zeig ? GOLD : '#fff');
     },
     demo(s) { if (s.art !== 'laufen' || s.fall > 0) return {}; if (s.stufe === 1 && s.pos === 5 && s.sauber && s.punkte >= 15) return { A: true }; const z = s.W[s.pos + 1]; if (!z || s.t < .5 || s.hop < 1) return {}; const p = s.nach; s.dt = (s.dt || 0) + 1; return s.dt % 14 < 3 ? { x: z[0] - p[0], y: z[1] - p[1] } : {}; }
+  });
+}
+
+{
+  // Der Händler spricht nur in Zeichen. Zehn Wörter, je Spiel neu auf vierzehn gezeichnete Zeichen verteilt.
+  const F = GRUPPEN.wissen.farbe, FA = { r: '#e8503f', l: '#4f94ea', g: '#f2bf3a' }, W = ['gib', 'nicht', '2', '3', 'fisch', 'krug', 'beere', 'r', 'l', 'g'];
+  // Striche als Punktlisten von -1 bis 1, Kreise als ['o', x, y, r], Punkte als ['p', x, y]
+  const ZEICHEN = [
+    [[[-.8, .8], [-.8, -.3], [0, -.9], [.8, -.3], [.8, .8]], ['p', 0, .2]],
+    [['o', 0, -.35, .5], [[0, .15], [0, .95]], [[-.5, .6], [.5, .6]]],
+    [[[-.9, -.6], [.9, -.6]], [[-.5, -.6], [-.5, .9]], [[.5, -.6], [.5, .3], [.1, .7]]],
+    [[[-.8, -.8], [.8, .8]], ['o', .45, -.45, .32], ['p', -.45, .5]],
+    [[[-.9, 0], [-.45, -.7], [0, 0], [.45, .7], [.9, 0]], ['p', -.45, .3], ['p', .45, -.3]],
+    [[[0, -.95], [.85, .7], [-.85, .7], [0, -.95]], [[-.4, .1], [.4, .1]]],
+    [[[-.7, -.9], [-.7, .9], [.7, .9]], [[-.1, -.7], [.7, -.7], [.7, .1]], ['p', 0, .2]],
+    [['o', -.4, .3, .45], ['o', .45, -.4, .38], [[-.1, 0], [.2, -.15]]],
+    [[[0, -.95], [0, .95]], [[-.8, -.4], [0, .1], [.8, -.4]], [[-.6, .8], [0, .4], [.6, .8]]],
+    [[[-.8, .9], [-.8, -.8], [.8, -.8], [.8, .4], [-.2, .4], [-.2, -.2], [.25, -.2]]],
+    [[[-.9, -.5], [-.3, -.9], [.3, -.5], [.9, -.9]], [[-.9, .1], [-.3, -.3], [.3, .1], [.9, -.3]], ['o', 0, .65, .27]],
+    [[[-.6, -.9], [.6, 0], [-.6, .9]], [[.75, -.9], [.75, .9]]],
+    [['o', 0, 0, .85], [[0, -.4], [0, .4]], [[-.4, 0], [.4, 0]]],
+    [[[-.8, -.9], [-.8, 0], [.8, 0], [.8, .9]], [[0, -.9], [0, -.45]], [[0, .45], [0, .9]]]];
+  const zeichen = (c, n, x, y, g, f = '#2c2143', d = g * .17) => { for (const q of ZEICHEN[n]) q[0] === 'o' ? Z.kreis(c, x + q[1] * g, y + q[2] * g, q[3] * g, null, f, d) : q[0] === 'p' ? Z.kreis(c, x + q[1] * g, y + q[2] * g, d * .85, f) : Z.linie(c, q.map(p => [x + p[0] * g, y + p[1] * g]), f, d); };
+  const ware = (c, a, x, y, g, f) => {
+    const r = '#00000055';
+    if (a === 'fisch') { Z.vieleck(c, [[x + g * .4, y], [x + g, y - g * .55], [x + g, y + g * .55]], f, r); c.beginPath(); c.ellipse(x - g * .15, y, g * .8, g * .48, 0, 0, TAU); c.fillStyle = f; c.fill(); c.strokeStyle = r; c.lineWidth = 3; c.stroke(); Z.kreis(c, x - g * .55, y - g * .1, g * .13, '#fff'); Z.kreis(c, x - g * .57, y - g * .1, g * .07, '#111'); Z.linie(c, [[x - g * .15, y - g * .25], [x, y], [x - g * .15, y + g * .25]], r, 3); }
+    if (a === 'krug') { Z.kreis(c, x + g * .55, y, g * .32, null, f, g * .17); Z.vieleck(c, [[x - g * .4, y - g * .8], [x + g * .4, y - g * .8], [x + g * .32, y - g * .45], [x + g * .62, y + g * .2], [x + g * .4, y + g * .8], [x - g * .4, y + g * .8], [x - g * .62, y + g * .2], [x - g * .32, y - g * .45]], f, r); Z.linie(c, [[x - g * .5, y + g * .1], [x + g * .5, y + g * .1]], '#ffffff88', g * .12); }
+    if (a === 'beere') { Z.linie(c, [[x - g * .4, y + g * .2], [x, y - g * .8], [x + g * .4, y + g * .2]], '#5f8a3a', g * .12); for (const [u, v] of [[-.42, .3], [.42, .3], [0, .05]]) { Z.kreis(c, x + u * g, y + v * g, g * .4, f, r); Z.kreis(c, x + u * g - g * .12, y + v * g - g * .13, g * .09, '#ffffffaa'); } }
+  };
+  const sinn = (c, w, x, y, g, hell) => { if (w === 'gib') { Z.text(c, 'gib', x, y, Math.max(22, g * 1.3), hell || '#2c2143'); } else if (w === 'nicht') { Z.linie(c, [[x - g * .6, y - g * .6], [x + g * .6, y + g * .6]], '#e2412f', g * .3); Z.linie(c, [[x + g * .6, y - g * .6], [x - g * .6, y + g * .6]], '#e2412f', g * .3); } else if (w === '2' || w === '3') Z.text(c, w, x, y + 1, g * 1.9, hell || '#2c2143'); else if (FA[w]) Z.kreis(c, x, y, g * .7, FA[w], '#00000044'); else ware(c, w, x, y, g * .85, '#a99fbd'); };
+  // Bestellungen: Satzteile {n, k, f, nf}, dazu die Gesten, die der Händler im Wechsel zeigt
+  const plan = (K, C) => [
+    { P: [{ n: 1, k: K[0] }], G: ['zeig0'] },
+    { P: [{ n: 2, k: K[0] }], G: ['finger2'] },
+    { P: [{ n: 1, k: K[0], f: C[0] }], G: ['schal'] },
+    { P: [{ n: 1, k: K[1], nf: C[0] }], G: ['zeig1', 'schalnein'] },
+    { P: [{ n: 3, k: K[1], f: C[1] }], G: ['finger3'] },
+    { P: [{ n: 2, k: K[2], f: C[2] }, { n: 1, k: K[0], nf: C[1] }], G: ['warten'] }];
+  const satz = P => ['gib', ...P.flatMap(p => [...(p.n > 1 ? [String(p.n)] : []), p.k, ...(p.f ? [p.f] : p.nf ? ['nicht', p.nf] : [])])];
+  // Prüft das Tablett. null heißt richtig, sonst was der Händler einwendet und welche Ware er meint
+  const pruefe = (P, T) => {
+    for (const w of T) { const p = P.find(q => q.k === w.k); if (!p) return { S: ['nicht', w.k], w }; if (p.f && w.f !== p.f || p.nf === w.f) return { S: ['nicht', w.f], w }; }
+    for (const p of P) { const n = T.filter(w => w.k === p.k).length; if (n !== p.n) return n > 1 && n < 4 ? { S: ['nicht', String(n)], z: p.n } : { S: p.n > 1 ? [String(p.n), p.k] : ['gib', p.k], z: p.n }; } return null;
+  };
+  const RX = 318, RY = 150, ZX = 106, ZY = 82, BX = 676, BY = 176, feld = (e, x, y, w, h) => e.zx >= x && e.zx < x + w && e.zy >= y && e.zy < y + h;
+  const wort = (s, i) => [322 + i * 82, 52];
+  const sprich = (s, S, d) => { s.S = S; s.sagt = 0; s.sagD = d; for (const w of S) if (!s.B.includes(w)) s.B.push(w); };
+  const auf = s => { s.T = []; s.auftrag = s.O[s.stufe]; s.geduld = 3; s.stimm = 0; s.warte = 0; s.t = 0; s.ein = null; sprich(s, satz(s.auftrag.P)); };
+  Labor.neu({
+    id: 'glyphen', titel: 'Fremde Sprache', gruppe: 'wissen', neu2: true, satz: 'Der Händler spricht nur in Zeichen. Schau ihm auf die Finger und finde heraus, was er will.',
+    tasten: [['Maus', 'Ware aufs Tablett, Zeichen deuten']], touch: { knueppel: false, a: '', b: '', zeiger: true },
+    ziel: 'Leg die richtige Ware aufs Tablett und gib sie ihm. Tipp ein Zeichen an, um deine Vermutung ins Wörterbuch zu schreiben. Auch sein Nein ist ein Satz.', vorbild: 'Chants of Sennaar',
+    ideen: ['Du führst die einzige Raststätte an einer Grenze zwischen fünf Völkern. Jedes schreibt anders, und erst wenn du alle Speisekarten lesen kannst, merkst du, dass sie übereinander schimpfen.', 'Zwei Funker auf zwei Handys: Einer sieht den kaputten Reaktor, der andere das Handbuch in einer erfundenen Schrift. Ihr müsst euch auf Namen für die Zeichen einigen, bevor es knallt.', 'Ein Liebesbrief in einer toten Sprache. Jedes Wort, das du an Grabsteinen und Einkaufslisten lernst, ändert, was in dem Brief zu stehen scheint, und am Ende ist es doch eine Mahnung.'],
+    neu() { const mix = L => L.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]), N = mix(ZEICHEN.map((_, i) => i)), s = { stufe: 0, punkte: 0, f: new Funken(), ruck: 0, G: {}, D: {}, B: [], K: mix(['fisch', 'krug', 'beere']), C: mix(['r', 'l', 'g']), wahl: null, dt: 0, ende: 0 }; W.forEach((w, i) => s.G[w] = N[i]); s.O = plan(s.K, s.C); auf(s); return s; },
+    schritt(s, e, dt) {
+      s.t += dt; s.f.schritt(dt); s.ruck = Math.max(0, s.ruck - dt * 2.5); s.stimm = naeher(s.stimm, 0, dt * .6); const v = Math.floor(s.sagt); s.sagt = Math.min(s.S.length, s.sagt + dt * 5); if (Math.floor(s.sagt) > v && s.S[v]) Ton.ton(150 + s.G[s.S[v]] * 23, .13, .2, 'square', 130 + (s.G[s.S[v]] * 47 % 200));
+      if (s.ende > 0) { s.ende -= dt; if (s.ende <= 0) { s.fertig = 'sieg'; s.meldung = `Du hast ${s.recht} von ${W.length} Wörtern richtig gedeutet.`; } return; }
+      if (s.warte > 0) { s.warte -= dt; if (s.warte <= 0) { if (s.gut) { s.gut = false; if (s.stufe + 1 >= s.O.length) { s.ende = 3.5; s.wahl = null; s.recht = W.filter(w => s.D[w] === w).length; s.punkte += s.recht; Ton.spiel('sieg'); } else { s.stufe++; auf(s); } } else { if (s.geduld <= 0) s.geduld = 3; s.ein = null; sprich(s, satz(s.auftrag.P)); s.t = 0; } } }
+      if (!e.Z) return;
+      if (s.wahl) { // Deutung wählen
+        for (let i = 0; i < 12; i++) if (feld(e, RX + 6 + i % 4 * 82, RY + 78 + Math.floor(i / 4) * 80, 78, 76)) { const w = W[i]; if (w) { for (const q in s.D) if (s.D[q] === w) delete s.D[q]; s.D[s.wahl] = w; Ton.spiel('gut'); } else delete s.D[s.wahl]; s.wahl = null; return; } if (!feld(e, BX, BY, 270, 410) && e.zy > 130) { s.wahl = null; return; }
+      }
+      for (let i = 0; i < s.S.length; i++) if (feld(e, wort(s, i)[0] - 38, 6, 76, 124)) { s.wahl = s.S[i]; Ton.spiel('tick'); return; }
+      for (let i = 0; i < s.B.length; i++) if (feld(e, BX + i % 2 * 136, BY + Math.floor(i / 2) * 82, 132, 78)) { s.wahl = s.B[i]; Ton.spiel('tick'); return; }
+      if (s.wahl || s.warte > 0) return;
+      for (let i = 0; i < 9; i++) if (feld(e, RX + i % 3 * ZX, RY + 6 + Math.floor(i / 3) * ZY, ZX, ZY) && s.T.length < 5) { s.T.push({ k: s.K[i % 3], f: ['r', 'l', 'g'][Math.floor(i / 3)], an: 1 }); Ton.spiel('tick'); return; }
+      for (let i = 0; i < s.T.length; i++) if (feld(e, RX + 10 + i * 62, 424, 62, 76)) { s.T.splice(i, 1); Ton.spiel('tick'); return; }
+      if (feld(e, RX, 512, 330, 80) && s.T.length) {
+        const u = pruefe(s.auftrag.P, s.T); if (!u) { s.gut = true; s.warte = 1.5; s.stimm = 1; s.punkte += s.geduld; s.f.stoss(150, 330, '#ffc94a', 40, 420); Ton.spiel('sieg'); s.T = []; } else { s.geduld--; s.ein = u; s.stimm = -1; s.ruck = 1; s.warte = s.geduld <= 0 ? 3.6 : 2.8; sprich(s, u.S); s.f.stoss(150, 300, '#ff6b57', 16, 260); Ton.spiel('schlecht'); s.T = []; }
+      }
+    },
+    male(c, s, t) {
+      Z.grund(c, '#2b2140'); for (let i = 0; i < 12; i++) Z.kasten(c, i * 84 - 20, 132, 80, 310, i % 2 ? '#33284c' : '#382c54'); Z.kasten(c, 0, 420, 306, 180, '#5a3a2c'); Z.kasten(c, 0, 420, 306, 12, '#7d5440');
+      // Händler
+      const S = s.C[0], g = s.auftrag.G[Math.floor(s.t / 2.4) % s.auftrag.G.length], ein = s.ein, nein = s.stimm < 0 ? Math.sin(t * 22) * 9 * -s.stimm : g === 'schalnein' && !s.gut ? Math.sin(t * 9) * 8 : 0, hx = 140 + nein, hy = 236 + Math.sin(t * 2) * 3 - (s.gut ? Math.abs(Math.sin(t * 9)) * 18 : 0);
+      Z.vieleck(c, [[60, 422], [84, 300], [196, 300], [222, 422]], '#7a5fd0', '#4a3a86', 4); Z.kasten(c, 82, 286, 116, 26, FA[S], 12, '#00000044'); Z.kasten(c, 92, 300, 28, 62, FA[S], 8, '#00000044');
+      Z.wesen(c, hx, hy, 58, '#e3b58d', s.gut ? 0 : g.startsWith('zeig') ? 1 : g.startsWith('schal') ? -.3 : .4, g.startsWith('schal') ? 1 : .2); Z.vieleck(c, [[hx - 66, hy - 36], [hx + 66, hy - 36], [hx + 36, hy - 62], [hx + 8, hy - 96], [hx - 34, hy - 64]], '#4d3a8f', '#35276a', 4); Z.kreis(c, hx + 8, hy - 96, 8, '#ffc94a');
+      if (s.gut) { c.beginPath(); c.arc(hx, hy + 20, 18, 0, Math.PI); c.fillStyle = '#5b2a1f'; c.fill(); } else if (s.sagt < s.S.length) Z.kreis(c, hx, hy + 32, 6 + Math.abs(Math.sin(t * 20)) * 7, '#5b2a1f'); else Z.linie(c, s.stimm < 0 ? [[hx - 14, hy + 36], [hx, hy + 28], [hx + 14, hy + 36]] : [[hx - 13, hy + 31], [hx + 13, hy + 31]], '#5b2a1f', 5);
+      const hand = (x, y, n, w = 0) => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * .42 + w; Z.linie(c, [[x, y], [x + Math.cos(a) * 36, y + Math.sin(a) * 36]], '#c98f63', 15); Z.linie(c, [[x, y], [x + Math.cos(a) * 36, y + Math.sin(a) * 36]], '#e3b58d', 11); } Z.kreis(c, x, y, 17, '#e3b58d', '#c98f63'); };
+      const arm = (x, y) => Z.linie(c, [[200, 330], [x, y]], '#7a5fd0', 24), zahl = ein?.z ? ein.z : !ein && g.startsWith('finger') ? +g[6] : 0;
+      if (ein && ein.w) { arm(236, 330); hand(240, 336, 0); ware(c, ein.w.k, 250, 290 + Math.sin(t * 22) * 4, 34, FA[ein.w.f]); }
+      else if (zahl) { arm(248, 330); hand(250, 316 + Math.sin(t * 7) * 6, zahl); }
+      else if (!ein && !s.gut && g.startsWith('zeig')) { const q = Math.sin(t * 6) * 6; arm(248 + q, 320); hand(262 + q, 316, 1, Math.PI / 2 - .3); }
+      else if (!ein && !s.gut && g.startsWith('schal')) { Z.linie(c, [[200, 330], [220, 372], [130, 348 + Math.sin(t * 8) * 7]], '#7a5fd0', 22); hand(122, 344 + Math.sin(t * 8) * 7, 1, -.2); }
+      else { arm(236, 400); hand(248, 408 - Math.max(0, Math.sin(t * 9)) * 9, 0); }
+      Z.kasten(c, 0, 432, 306, 168, '#5a3a2c'); Z.text(c, `Bestellung ${s.stufe + 1} von ${s.O.length}`, 150, 468, 25); Z.text(c, 'Geduld', 72, 512, 22, '#e0c4ae'); for (let i = 0; i < 3; i++) Z.kreis(c, 138 + i * 42, 512, 14, i < s.geduld ? '#ffc94a' : '#3c261c', '#2c1a12'); Z.text(c, s.ende > 0 ? 'Schau ins Wörterbuch!' : s.gut ? 'Genau das!' : ein ? s.geduld <= 0 ? 'Er atmet tief durch' : 'Das wollte er nicht' : '', 150, 562, 24, s.gut || s.ende > 0 ? '#bdf0b0' : '#ffb9a8');
+      // Sprechblase
+      Z.vieleck(c, [[262, 100], [218, 176], [322, 122]], '#f4ead2'); Z.kasten(c, 270, 8, 676, 120, ein ? '#ffdcd2' : '#f4ead2', 20); for (let i = 0; i < Math.ceil(s.sagt) && i < s.S.length; i++) { const [x, y] = wort(s, i), w = s.S[i]; if (s.wahl === w) Z.kasten(c, x - 38, 12, 76, 112, '#cfc0f6', 12); zeichen(c, s.G[w], x, y, 26 * Math.min(1, s.sagt - i + .3)); if (s.D[w]) sinn(c, s.D[w], x, 105, 16); else Z.text(c, '?', x, 105, 22, '#b3a78c'); }
+      // Regal
+      Z.kasten(c, RX - 6, RY - 4, 330, 262, '#4a3324', 10); const heb = !ein && !s.gut && g.startsWith('zeig') ? s.K.indexOf(s.K[+g[4]]) : -1; if (heb >= 0) Z.kasten(c, RX + heb * ZX - 2, RY, ZX + 4, 254, `rgba(255,215,120,${.16 + Math.sin(t * 6) * .1})`, 8, '#ffd978', 3);
+      for (let i = 0; i < 9; i++) ware(c, s.K[i % 3], RX + (i % 3 + .5) * ZX, RY + 42 + Math.floor(i / 3) * ZY, 33, FA[['r', 'l', 'g'][Math.floor(i / 3)]]); for (let i = 1; i < 4; i++) Z.kasten(c, RX - 6, RY + i * ZY, 330, 8, '#7d5a3f');
+      Z.kasten(c, RX - 6, 418, 330, 84, '#d9c9a2', 16, '#8c7750', 4); if (!s.T.length) Z.text(c, 'Tablett: Ware antippen', RX + 160, 460, 24, '#7d6a45'); s.T.forEach((w, i) => { w.an = naeher(w.an, 0, .12); ware(c, w.k, RX + 41 + i * 62, 460 - w.an * 30, 27, FA[w.f]); });
+      const an = s.T.length && s.warte <= 0; Z.kasten(c, RX - 6, 514, 330, 74, an ? F : '#443862', 16, an ? '#cbbcff' : '#5a4c80', 4); Z.text(c, 'Ihm geben', RX + 160, 552, 32, an ? '#fff' : '#9084b5');
+      // Wörterbuch
+      Z.kasten(c, BX - 8, 136, 286, 456, '#efe4cb', 14, '#a08a5e', 4); Z.text(c, 'Dein Wörterbuch', BX + 134, 157, 25, '#5a4630'); for (let i = 0; i < 10; i++) { const x = BX + i % 2 * 136, y = BY + Math.floor(i / 2) * 82, w = s.B[i]; Z.kasten(c, x, y, 132, 78, w ? s.wahl === w ? '#cfc0f6' : '#fffaf0' : '#e2d5b6', 10, w ? '#b9a678' : null, 2); if (!w) continue; zeichen(c, s.G[w], x + 36, y + 39, 21); Z.text(c, '=', x + 72, y + 39, 24, '#a08a5e'); if (s.ende > 0) { sinn(c, w, x + 102, y + 39, 20); Z.kreis(c, x + 122, y + 12, 9, s.D[w] === w ? '#4caf50' : '#e2412f'); } else if (s.D[w]) sinn(c, s.D[w], x + 102, y + 39, 20); else Z.text(c, '?', x + 102, y + 39, 30, '#c4b48c'); }
+      if (s.wahl) { Z.kasten(c, RX - 10, RY - 10, 344, 340, '#1d1530', 16, F, 5); Z.kasten(c, RX + 6, RY + 2, 66, 66, '#f4ead2', 10); zeichen(c, s.G[s.wahl], RX + 39, RY + 35, 23); Z.text(c, 'heißt wohl …', RX + 88, RY + 36, 26, '#fff', 'left'); for (let i = 0; i < 12; i++) { const x = RX + 6 + i % 4 * 82, y = RY + 78 + Math.floor(i / 4) * 80; if (i > 10) continue; const vor = W[i] && Object.values(s.D).includes(W[i]); Z.kasten(c, x, y, 78, 76, s.D[s.wahl] === W[i] && W[i] ? '#cfc0f6' : vor ? '#b7ab90' : '#f4ead2', 10); if (W[i]) sinn(c, W[i], x + 39, y + 38, 24); else Z.text(c, 'leer', x + 39, y + 38, 24, '#7d6a45'); } }
+      s.f.male(c);
+    },
+    // Die Vorführung kennt die Wörter, greift aber in der dritten Bestellung einmal daneben
+    demo(s, t) {
+      s.dn = (s.dn || 0) + 1; if (s.dn % 32 || s.warte > 0 || s.ende > 0 || s.sagt < s.S.length) return {}; const k = (x, y) => ({ zx: x, zy: y, z: true, Z: true }), P = s.auftrag.P;
+      if (s.wahl) { const i = W.indexOf(s.wahl); return k(RX + 45 + i % 4 * 82, RY + 116 + Math.floor(i / 4) * 80); }
+      const T = []; for (const p of P) for (let i = 0; i < p.n; i++) T.push([p.k, s.stufe === 2 && s.geduld === 3 ? s.C[1] : p.f || ['r', 'l', 'g'].find(q => q !== p.nf)]); if (s.T.length < T.length) { const [a, f] = T[s.T.length]; return k(RX + (s.K.indexOf(a) + .5) * ZX, RY + 42 + ['r', 'l', 'g'].indexOf(f) * ZY); }
+      const o = s.B.findIndex(w => !s.D[w]); if (o >= 0) return k(BX + o % 2 * 136 + 40, BY + Math.floor(o / 2) * 82 + 40); return k(RX + 160, 550);
+    }
   });
 }
 
@@ -2367,6 +3067,207 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
 }
 
 {
+  // Enten schwimmen von selbst los. Du legst Blasen auf den Teich, darin läuft die Zeit langsamer (gold) oder schneller (rosa).
+  const GOLD = GRUPPEN.zeit.farbe, ROSA = '#ff7fb0', RB = 86, LANG = .3, FLINK = 2.3, NAHT = 38, TOL = .8, FA = ['#ffd84a', '#ff8a5c', '#8fe08a', '#c9a2ff'];
+  // Weg aus Stützpunkten: weich abgetastet, dazu die laufende Länge
+  const weg = P => { const L = [], n = P.length, h = i => P[klemm(i, 0, n - 1)]; for (let i = 0; i < n - 1; i++) for (let k = 0; k < 24; k++) { const t = k / 24, a = h(i - 1), b = h(i), c = h(i + 1), d = h(i + 2), f = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); L.push({ x: f(0), y: f(1) }); } L.push({ x: P[n - 1][0], y: P[n - 1][1] }); let s = 0; L.forEach((p, i) => { if (i) s += abstand(p, L[i - 1]); p.s = s; }); return { L, lang: s }; };
+  const ort = (w, d) => { const L = w.L; let a = 0, b = L.length - 1; d = klemm(d, 0, w.lang); while (b - a > 1) { const m = (a + b) >> 1; if (L[m].s <= d) a = m; else b = m; } const q = (d - L[a].s) / (L[b].s - L[a].s || 1); return { x: misch(L[a].x, L[b].x, q), y: misch(L[a].y, L[b].y, q), rx: L[b].x - L[a].x, ry: L[b].y - L[a].y }; };
+  // e: Enten [Weg, Tempo, Startverzug], b: Blasen [langsam, schnell], g: alle zugleich ankommen
+  const LEVEL = [
+    { hilfe: 'Leg eine Zeitblase auf den Weg einer Ente.', b: [1, 0], e: [[[[50, 300], [300, 300], [600, 300], [910, 300]], 130, 0], [[[260, 110], [360, 180], [480, 300], [610, 420], [800, 470]], 87, 0]] },
+    { hilfe: 'Vier Enten, vier Kreuzungen, zwei Blasen.', b: [2, 0], e: [[[[50, 200], [350, 200], [650, 200], [910, 200]], 120, 0], [[[320, 112], [320, 240], [320, 360], [320, 475]], 100, 1.37], [[[910, 390], [650, 390], [350, 390], [50, 390]], 120, 0], [[[640, 475], [640, 360], [640, 240], [640, 112]], 100, 1.4]] },
+    { hilfe: 'Rosa ist schneller. Alle sollen zugleich ankommen!', b: [1, 1], g: true, e: [[[[50, 140], [400, 150], [700, 130], [900, 150]], 150, 0], [[[50, 300], [250, 250], [450, 350], [680, 260], [900, 300]], 118, 0], [[[50, 450], [350, 440], [650, 465], [900, 450]], 92, 0]] },
+    { hilfe: 'Zugleich ankommen und nicht zusammenstoßen.', b: [2, 1], g: true, e: [[[[50, 140], [300, 160], [520, 320], [720, 440], [900, 455]], 140, 0], [[[50, 460], [300, 440], [520, 320], [700, 170], [900, 130]], 140, 0], [[[330, 105], [400, 200], [360, 330], [470, 470], [640, 380], [760, 290], [900, 290]], 98, 0]] }
+  ]; for (const l of LEVEL) l.w = l.e.map(e => weg(e[0]));
+  const lauf = l => l.e.map((e, i) => ({ i, d: 0, t: -e[2], an: 0, ...ort(l.w[i], 0) }));
+  // Ein Schritt aller Enten: 'krach' bei Zusammenstoß, 'da' wenn alle da sind
+  const phys = (l, E, BL, dt) => { let da = 0; for (const e of E) { if (e.an) { da++; continue; } e.t += dt; if (e.t < 0) continue; let q = 1; for (const b of BL) if (Math.hypot(b.x - e.x, b.y - e.y) < RB) q *= b.art ? FLINK : LANG; e.q = q; e.d += l.e[e.i][1] * q * dt; Object.assign(e, ort(l.w[e.i], e.d)); if (e.d >= l.w[e.i].lang) e.an = e.t; } for (const a of E) for (const b of E) if (a.i < b.i && !(a.an && b.an) && abstand(a, b) < NAHT) return 'krach'; return da === E.length ? 'da' : ''; };
+  const spanne = E => Math.max(...E.map(e => e.an)) - Math.min(...E.map(e => e.an));
+  const VOR = [[[330, 262]], [[745, 378], [110, 178]], [[180, 157], [357, 470]], [[110, 470], [806, 459], [278, 141]]];
+  const lade = s => { s.l = LEVEL[s.stufe]; s.BL = []; s.art = 0; s.hand = null; s.zeiten = null; s.wahl = 0; anfang(s); }, anfang = s => { s.E = lauf(s.l); s.vor = .7; s.pause = 0; s.kl = 0; s.nt = 0; };
+  const uebrig = (s, a) => s.l.b[a] - s.BL.filter(b => b.art === a).length, ablage = s => s.l.b[1] ? [[400, 0], [560, 1]] : [[480, 0]];
+  const ente = (c, x, y, f, rx, t, q) => { c.save(); c.translate(x, y + Math.sin(t * 5) * 2); if (rx < 0) c.scale(-1, 1); c.beginPath(); c.ellipse(0, 12, 30, 9, 0, 0, TAU); c.fillStyle = '#ffffff30'; c.fill(); Z.vieleck(c, [[-16, 0], [-31, -13], [-20, 8]], f); c.beginPath(); c.ellipse(-2, 3, 22, 14, 0, 0, TAU); c.fillStyle = f; c.fill(); c.beginPath(); c.ellipse(-6, 2, 11, 6, .2 + Math.sin(t * 9) * .15 * q, 0, TAU); c.fillStyle = '#00000022'; c.fill(); Z.vieleck(c, [[22, -20], [36, -14], [22, -10]], '#ff7a1a'); Z.kreis(c, 13, -16, 13, f); Z.kreis(c, 17, -19, 5, '#fff'); Z.kreis(c, 18.5, -19, 2.6, '#111'); c.restore(); };
+  const blase = (c, x, y, art, t, r = RB) => { const f = art ? ROSA : GOLD, w = t * (art ? 7 : .7); const g = c.createRadialGradient(x, y, r * .2, x, y, r); g.addColorStop(0, f + '14'); g.addColorStop(1, f + '55'); Z.kreis(c, x, y, r, g, f, r > 50 ? 4 : 3); c.globalAlpha = .75; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; Z.linie(c, [[x + Math.cos(a) * r * .84, y + Math.sin(a) * r * .84], [x + Math.cos(a) * r * .92, y + Math.sin(a) * r * .92]], f, 3); } Z.linie(c, [[x, y], [x + Math.cos(w) * r * .6, y + Math.sin(w) * r * .6]], f, 3); Z.linie(c, [[x, y], [x + Math.cos(w / 12) * r * .36, y + Math.sin(w / 12) * r * .36]], f, 5); Z.kreis(c, x, y, r > 50 ? 6 : 3, f); c.globalAlpha = 1; };
+  Labor.neu({
+    id: 'zeitblase', titel: 'Zeitblasen', gruppe: 'zeit', neu2: true, satz: 'Leg Blasen auf den Teich, in denen die Zeit kriecht oder rast, damit keine Ente eine andere rammt.', tasten: [['Klick', 'Blase legen'], ['Ziehen', 'Blase verschieben']], touch: { zeiger: true }, ziel: 'Bring in vier Teichen alle Enten in ihr Nest. Blasen bleiben liegen, die Enten schwimmen immer wieder los.', vorbild: 'Braid',
+    ideen: ['Du bist Fluglotse für Zugvögel über einer Großstadt. Du hast nur drei Zeitblasen, und in jeder altern auch die Hochhäuser darunter schneller oder langsamer. Wer zu oft am selben Fleck bremst, lässt ein Viertel in der Vergangenheit zurück.', 'Ein Koch dirigiert seine Küche: Nudeln in die schnelle Blase, das Soufflé in die langsame, und alles soll zugleich auf dem Teller landen. Der Reiz ist die eine Sekunde, in der alle Töpfe gemeinsam klingeln.', 'Eine Leibwächterin wirft Zeitblasen statt Schilde: Eine Kugel hängt minutenlang in der Luft, während du den ganzen Raum umräumst. Beim Platzen läuft alles auf einmal weiter, und du siehst, ob du richtig geräumt hast.'],
+    pruef: { LEVEL, lauf, phys, spanne, TOL },
+    neu() { const s = { stufe: 0, t: 0, runden: 0, f: new Funken(), ruck: 0, sieg: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      s.t += dt; s.nt += dt; s.f.schritt(dt); s.ruck = Math.max(0, s.ruck - dt * 3); for (const b of s.BL) b.neu = Math.max(0, b.neu - dt * 4);
+      if (s.sieg > 0) { s.sieg -= dt; if (s.sieg <= 0) { if (s.stufe === 3) { s.fertig = 'sieg'; s.meldung = `Alle Enten im Nest nach ${s.runden} Anläufen`; } else { s.stufe++; lade(s); } } return; }
+      const zx = klemm(e.zx, 0, B), zy = e.zy; if (e.Z) { const T = zy > 512 && ablage(s).find(a => Math.abs(a[0] - zx) < 70); if (T) { s.wahl = T[1]; Ton.spiel('tick'); } else { let n = null, m = 48; for (const b of s.BL) { const d = Math.hypot(b.x - zx, b.y - zy); if (d < m) { m = d; n = b; } } if (!n) { if (!uebrig(s, s.wahl) && uebrig(s, 1 - s.wahl) > 0) s.wahl = 1 - s.wahl; if (uebrig(s, s.wahl) > 0) { n = { art: s.wahl, x: zx, y: zy, neu: 1 }; s.BL.push(n); Ton.ton(s.wahl ? 660 : 330, .25, .22, 'sine', s.wahl ? 990 : 220); } else { n = s.BL.filter(b => b.art === s.wahl)[0]; n.neu = 1; s.BL.push(s.BL.splice(s.BL.indexOf(n), 1)[0]); Ton.spiel('dreh'); } s.f.stoss(zx, klemm(zy, 90, 490), n.art ? ROSA : GOLD, 12, 220); n.x = zx; n.y = zy; } s.hand = n; } }
+      if (s.hand) { if (e.z || e.Z) { s.hand.x = zx; s.hand.y = klemm(zy, 90, 490); } else s.hand = null; }
+      if (s.pause > 0) { s.pause -= dt; if (s.pause <= 0) anfang(s); return; }
+      if (s.vor > 0) { s.vor -= dt; if (s.vor <= 0) s.runden++; return; }
+      const war = s.E.map(q => q.an), r = phys(s.l, s.E, s.BL, dt); s.E.forEach((q, i) => { if (q.an && !war[i]) { s.f.stoss(q.x, q.y, FA[i], 12, 200); Ton.spiel('gut'); } });
+      if (r === 'krach') { let a, b, m = 1e9; for (const p of s.E) for (const q of s.E) if (p.i < q.i && abstand(p, q) < m) { m = abstand(p, q); a = p; b = q; } s.kx = (a.x + b.x) / 2; s.ky = (a.y + b.y) / 2; s.kl = 1; s.ruck = 1; s.f.stoss(s.kx, s.ky, '#fff', 20, 330); s.f.stoss(s.kx, s.ky, FA[a.i], 10, 260); Ton.spiel('knall'); Ton.ton(420, .15, .3, 'sawtooth', 260); s.pause = 1; }
+      if (r === 'da') { const g = Math.min(...s.E.map(q => q.an)); s.zeiten = s.l.g ? s.E.map(q => q.an - g) : null; if (!s.l.g || spanne(s.E) <= TOL) { s.sieg = 1.1; for (const q of s.E) s.f.stoss(q.x, q.y, FA[q.i], 26, 330); Ton.spiel('sieg'); } else { s.pause = 1.6; Ton.spiel('schlecht'); } }
+    },
+    male(c, s) {
+      Z.grund(c, '#0f3b4c'); c.save(); if (s.ruck > 0) c.translate(Math.sin(s.t * 60) * 7 * s.ruck, 0); c.strokeStyle = '#ffffff0d'; c.lineWidth = 3; for (let y = 90; y < 520; y += 42) { c.beginPath(); for (let x = 0; x <= B; x += 24) c.lineTo(x, y + Math.sin(x * .02 + y + s.t * .8) * 7); c.stroke(); }
+      for (const [x, y, r] of [[150, 380, 30], [560, 200, 24], [760, 380, 28], [190, 90, 22], [890, 510, 26], [420, 500, 20]]) { c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, .5, TAU - .1); c.closePath(); c.fillStyle = '#1f6b52'; c.fill(); }
+      s.l.w.forEach((w, i) => { Z.linie(c, w.L, '#ffffff14', 30); c.setLineDash([4, 16]); c.lineDashOffset = -s.t * 26; Z.linie(c, w.L, FA[i] + 'bb', 4); c.setLineDash([]); const z = w.L[w.L.length - 1], a = w.L[0]; Z.kreis(c, a.x, a.y, 9, FA[i] + '88'); Z.kreis(c, z.x, z.y, 30, '#6b4a2a', '#a87a45', 6); Z.kreis(c, z.x, z.y, 18, '#3c2816', FA[i], 4); });
+      for (const b of s.BL) blase(c, b.x, b.y, b.art, s.t, RB * (1 + b.neu * .25 * Math.sin(b.neu * 9)));
+      for (const q of s.E) { const w = s.l.w[q.i], g = q.q || 1; if (!q.an && s.vor <= 0) for (let k = 1; k < 4; k++) { const p = ort(w, q.d - k * 17 * Math.max(.5, g)); Z.kreis(c, p.x, p.y + 8, 5 + k * 3, null, '#ffffff' + ['', '44', '2a', '15'][k], 2); } ente(c, q.x, q.y, FA[q.i], q.rx, s.t * (q.an ? .4 : g), g); }
+      if (s.zeiten) s.E.forEach((q, i) => { const z = s.l.w[i].L[s.l.w[i].L.length - 1], t = s.zeiten[i], gut = t <= TOL; Z.kasten(c, z.x - 52, z.y + (z.y > 420 ? -74 : 36), 100, 34, '#0b2430e0', 8); Z.text(c, t < .05 ? 'Erste' : '+' + t.toFixed(1).replace('.', ',') + ' s', z.x - 2, z.y + (z.y > 420 ? -56 : 54), 23, gut ? FARBE.gut : FARBE.schlecht); });
+      if (s.pause > 0 && s.kl) { c.save(); c.translate(s.kx, s.ky - 50); c.rotate(-.1); Z.text(c, 'QUAAK!', 0, 0, 46, '#fff'); c.restore(); } s.f.male(c); c.restore();
+      c.fillStyle = '#0a2632'; c.fillRect(0, 0, B, 66); c.fillRect(0, 522, B, 78); Z.text(c, s.l.hilfe, 500, 34, 27, '#fff'); for (let i = 0; i < 4; i++) Z.kreis(c, 34 + i * 26, 34, 8, i < s.stufe ? GOLD : i === s.stufe ? '#fff' : '#ffffff40');
+      for (const [x, a] of ablage(s)) { const n = uebrig(s, a); if (s.wahl === a && s.l.b[1]) Z.kasten(c, x - 66, 527, 132, 66, '#ffffff14', 14, a ? ROSA : GOLD, 3); c.globalAlpha = n ? 1 : .35; blase(c, x - 26, 560, a, s.t, 25); c.globalAlpha = 1; Z.text(c, '× ' + n, x + 30, 561, 30, n ? '#fff' : '#7f98a3'); }
+      Z.text(c, s.l.g ? 'Höchstens 0,8 s Abstand' : 'Anlauf ' + Math.max(1, s.runden), 30, 561, 23, '#9fc0cc', 'left', 600); Z.text(c, uebrig(s, 0) + uebrig(s, 1) ? 'Tipp auf den Teich' : 'Blasen verschieben', 930, 561, 23, '#9fc0cc', 'right', 600);
+    },
+    demo(s) { const V = VOR[s.stufe] || [], b = V[s.BL.length], wart = !s.stufe && s.runden < 2 ? 9 : 0; if (!b) return { zx: 480, zy: 300 }; const wo = { zx: b[0], zy: b[1] }; return !s.hand && s.nt > .6 + s.BL.length * .7 + wart ? { ...wo, Z: true, z: true } : wo; }
+  });
+}
+
+{
+  // Dasselbe Haus in zwei Zeiten. Kacheln: # beide, h nur heute (Mauer, wo früher eine Tür war), d nur damals, S Start, Z Ziel
+  const K = 40, HB = 13, HH = 34, WX = 215, G = 1700, VJ = -610, WARM = '#e8b93a', KALT = '#6fb7d6', dt0 = 1 / 60;
+  const leer = '........................', voll = '########################';
+  const wand = (o, L) => L.reduce((r, [x, z]) => r.slice(0, x) + z + r.slice(x + 1), o);
+  const raum = (R, boden) => [voll, voll, ...Array.from({ length: 11 }, (_, i) => R[i + 2] || R.x || leer), ...boden];
+  const LEVEL = [
+    { hilfe: 'Heute ist hier eine Mauer. Damals war da eine Tür.', s: [70, 520], z: [880, 520], zeit: 1, m: raum({ x: wand(leer, [[7, 'h'], [18, 'h']]) }, [voll, voll]), w: [[480, 520, 420, 580, 60]] },
+    { hilfe: 'Spring damals ab und lande heute.', s: [60, 520], z: [890, 520], zeit: 0, m: raum({ x: wand(leer, [[18, 'h']]), 12: leer }, ['#####...ddd...hhh...####', '#####...ddd...hhh...####']), w: [] },
+    { hilfe: 'Spring durch die Decke, die es noch nicht gibt.', s: [220, 520], z: [700, 200], zeit: 1, m: raum({ x: '####................####', 11: '####dddddddddddddddd####', 9: '####hhhhhhhhhhhhhhhh####', 7: '####dddddddddddddddd####', 5: '####hhhhhhhhhhhhhhhh####' }, [voll, voll]), w: [[600, 280, 420, 780, 90]] },
+    { hilfe: 'Jetzt alles auf einmal. Ruhig atmen.', s: [60, 520], z: [920, 520], zeit: 1, m: raum({ x: wand(leer, [[4, 'h'], [15, 'd'], [20, 'h']]) }, ['##########..dd...hh..###', '##########..dd...hh..###']), w: [[320, 520, 230, 370, 80], [880, 520, 860, 900, 40]] }
+  ];
+  const fest = (l, zeit, tx, ty) => { if (tx < 0 || tx > 23 || ty < 0) return true; if (ty > 14) return false; const k = l.m[ty][tx]; return k === '#' || k === (zeit ? 'h' : 'd'); };
+  const steckt = (l, zeit, x, y) => { for (let ty = Math.floor((y - HH) / K); ty <= Math.floor((y - .01) / K); ty++) for (let tx = Math.floor((x - HB) / K); tx <= Math.floor((x + HB - .01) / K); tx++) if (fest(l, zeit, tx, ty)) return true; return false; };
+  const waechter = (w, n) => { const L = w[3] - w[2], q = ((n * dt0 * w[4] + w[0] - w[2]) % (2 * L) + 2 * L) % (2 * L); return q < L ? [w[2] + q, 1] : [w[3] - (q - L), -1]; };
+  const start = l => ({ x: l.s[0], y: l.s[1], vx: 0, vy: 0, boden: true, zeit: l.zeit, n: 0, coy: 0, buf: 0, wunsch: 0, ev: '' });
+  // ein Rechenschritt, gibt '', 'tot' oder 'ziel' zurück; p.ev meldet Ereignisse für Ton und Bild
+  const phys = (l, p, x, sprung, wechsel) => {
+    p.n++; p.ev = ''; if (wechsel) p.wunsch = .16; if (p.wunsch > 0) { p.wunsch -= dt0; if (!steckt(l, 1 - p.zeit, p.x, p.y)) { p.zeit = 1 - p.zeit; p.wunsch = 0; p.ev = 'zeit'; } else if (p.wunsch <= 0) p.ev = 'nein'; }
+    p.buf = sprung ? .1 : p.buf - dt0; p.coy = p.boden ? .08 : p.coy - dt0; if (p.buf > 0 && p.coy > 0) { p.vy = VJ; p.buf = p.coy = 0; p.boden = false; p.ev = p.ev || 'sprung'; }
+    p.vx = naeher(p.vx, x * WX, (p.boden ? 2600 : 1700) * dt0); p.vy = Math.min(700, p.vy + G * dt0);
+    let nx = p.x + p.vx * dt0; if (steckt(l, p.zeit, nx, p.y)) { nx = p.vx > 0 ? Math.floor((nx + HB) / K) * K - HB : Math.ceil((nx - HB) / K) * K + HB; if (steckt(l, p.zeit, nx, p.y)) nx = p.x; p.vx = 0; } p.x = nx;
+    let ny = p.y + p.vy * dt0; const war = p.boden; p.boden = false; if (steckt(l, p.zeit, p.x, ny)) { if (p.vy > 0) { ny = Math.floor(ny / K) * K; p.boden = true; if (!war && p.vy > 250) p.ev = p.ev || 'land'; } else ny = Math.ceil((ny - HH) / K) * K + HH; if (steckt(l, p.zeit, p.x, ny)) ny = p.y; p.vy = 0; } p.y = ny;
+    if (p.y > H + 60) return 'tot'; if (!p.zeit) for (const w of l.w) if (Math.abs(waechter(w, p.n)[0] - p.x) < 30 && Math.abs(w[1] - p.y) < 46) return 'tot';
+    return Math.abs(p.x - l.z[0]) < 26 && Math.abs(p.y - l.z[1]) < 30 ? 'ziel' : '';
+  };
+  // Lösungen für die Vorschau: [Bilder, x, springen, wechseln]
+  const VOR = [
+    [[56,1,0,0],[72,1,0,1],[48,1,0,1],[78,1,0,1]],
+    [[48,1,0,0],[64,1,1,0],[40,1,1,0],[24,1,0,1],[8,1,1,0],[78,1,0,1]],
+    [[56,1,0,0],[16,1,1,0],[8,1,0,1],[16,1,1,0],[8,1,0,1],[16,1,1,0],[8,1,0,1],[38,1,1,0]],
+    [[24,1,0,0],[40,1,0,1],[32,1,0,1],[40,1,1,0],[8,1,0,1],[56,1,1,1],[32,1,1,1],[38,1,0,1]]
+  ];
+  const lade = s => { s.l = LEVEL[s.stufe]; s.p = start(s.l); s.tot = 0; s.spur = []; };
+  const kachel = (c, l, zeit, geist) => {
+    for (let y = 0; y < 15; y++) for (let x = 0; x < 24; x++) { const k = l.m[y][x], nur = k === (zeit ? 'h' : 'd'); if (geist ? !nur : !(k === '#' || nur)) continue; const X = x * K, Y = y * K, oben = y > 0 && !(l.m[y - 1][x] === '#' || l.m[y - 1][x] === k);
+      c.fillStyle = zeit ? (nur ? '#7d93a3' : '#3b4a5a') : (nur ? '#c98a3c' : '#6b4226'); c.fillRect(X, Y, K, K); c.fillStyle = zeit ? '#00000030' : '#00000028'; c.fillRect(X, Y + 18, K, 3); c.fillRect(X + (y % 2 ? 10 : 28), Y, 3, 18); c.fillRect(X + (y % 2 ? 28 : 10), Y + 21, 3, 19);
+      if (oben) { c.fillStyle = zeit ? '#6f9a6a' : '#f0c878'; c.fillRect(X, Y, K, zeit ? 6 : 5); if (zeit && (x * 7 + y) % 3 === 0) c.fillRect(X + 8, Y, 6, 16); } }
+  };
+  const tueren = (c, l) => { for (let x = 0; x < 24; x++) if (l.m[12][x] === 'h' || l.m[11][x] === 'h' && l.m[10][x] === 'h') { const u = l.m[12][x] === 'h' ? 520 : 480, X = x * K; Z.kasten(c, X - 5, 80, 50, u - 80, '#00000030'); Z.kasten(c, X - 8, u - 104, 56, 104, '#5a3318', 6, '#f0c878', 4); Z.kasten(c, X + 2, u - 92, 36, 38, '#7a4a22', 3); Z.kasten(c, X + 2, u - 46, 36, 38, '#7a4a22', 3); Z.kreis(c, X + 38, u - 50, 4, WARM); } };
+  const mann = (c, x, y, r) => { Z.kasten(c, x - 15, y - 34, 30, 34, '#a3262f', 6); Z.kasten(c, x - 15, y - 14, 30, 5, WARM); Z.wesen(c, x, y - 42, 14, '#f0c39a', r, 0); Z.kasten(c, x - 15, y - 66, 30, 16, '#2b1a14', 4); Z.linie(c, [[x + r * 20, y], [x + r * 20, y - 78]], '#e9d9b0', 4); Z.vieleck(c, [[x + r * 20 - 7, y - 76], [x + r * 20, y - 94], [x + r * 20 + 7, y - 76]], '#dfe6ee'); };
+  const szene = (c, s, zeit) => {
+    const l = s.l; if (zeit) { Z.grund(c, '#1b2836'); c.fillStyle = '#ffffff07'; for (let x = 0; x < B; x += 80) c.fillRect(x, 80, 40, 440); } else { Z.grund(c, '#8a4f2c'); c.fillStyle = '#ffffff10'; for (let x = 0; x < B; x += 80) c.fillRect(x, 80, 40, 440); }
+    for (const x of [230, 640]) { const y = 170; Z.kasten(c, x, y, 110, 140, zeit ? '#0d1622' : '#ffe6a3', 4, zeit ? '#46586a' : '#4b2b17', 8); if (zeit) { Z.kreis(c, x + 74, y + 40, 18, '#dfe9ef'); Z.vieleck(c, [[x + 4, y + 136], [x + 4, y + 70], [x + 30, y + 100], [x + 46, y + 84], [x + 60, y + 136]], '#8fb4c633'); } else { Z.kreis(c, x + 55, y + 62, 24, '#fff7d6'); Z.vieleck(c, [[x + 4, y + 136], [x + 110, y + 136], [x + 230, 520], [x + 60, 520]], '#ffe6a322'); } Z.linie(c, [[x + 55, y], [x + 55, y + 140]], zeit ? '#46586a' : '#4b2b17', 6); }
+    c.fillStyle = '#0b0a10'; c.fillRect(0, 520, B, 80); if (!zeit) tueren(c, l); c.globalAlpha = zeit ? .34 : .24; kachel(c, l, 1 - zeit, true); c.globalAlpha = 1; kachel(c, l, zeit, false);
+    for (const w of l.w) { const [x, r] = waechter(w, s.p.n); if (!zeit) mann(c, x, w[1], r); else { const q = (w[2] + w[3]) / 2; if (l.m[w[1] / K][Math.floor(q / K)] !== 'd') { Z.vieleck(c, [[q - 34, w[1]], [q - 20, w[1] - 16], [q - 2, w[1] - 11], [q + 14, w[1] - 22], [q + 36, w[1]]], '#5a6b78'); Z.linie(c, [[q - 12, w[1] - 6], [q + 26, w[1] - 34]], '#9fb0ba', 4); } c.globalAlpha = .22; mann(c, x, w[1], r); c.globalAlpha = 1; } }
+    { const [x, y] = l.z, q = Math.sin(s.t * 3) * 8; Z.kreis(c, x, y - 40, 46 + q / 3, WARM + '2c'); Z.kasten(c, x - 17, y - 76, 34, 76, zeit ? '#4d5b62' : '#6b3a17', 5, WARM, 3); Z.kreis(c, x, y - 57, 12, '#fff8e0'); Z.linie(c, [[x, y - 57], [x + Math.sin(s.t * 2) * 8, y - 57 - Math.cos(s.t * 2) * 8]], '#222', 3); Z.linie(c, [[x, y - 40], [x + q, y - 14]], WARM, 3); Z.kreis(c, x + q, y - 13, 6, WARM); }
+  };
+  Labor.neu({
+    id: 'zweizeiten', titel: 'Gestern und heute', gruppe: 'zeit', neu2: true, satz: 'Ein Knopf wechselt zwischen demselben Haus damals und heute, auch mitten im Sprung.', tasten: [['Pfeile', 'laufen'], ['Leertaste', 'springen'], ['X', 'Zeit wechseln']], touch: { knueppel: true, a: 'Springen', b: 'Zeit' }, ziel: 'Erreiche in vier Räumen die Standuhr. Die andere Zeit schimmert schwach durch.', vorbild: 'Titanfall 2',
+    ideen: ['Du entrümpelst das Haus deiner Oma. Was du damals verrückst, steht heute dort: Pflanze einen Kern und klettere eine Sekunde später auf den Baum. Der Reiz ist, sich selbst Leitern aus der Vergangenheit zu schicken.', 'Ein Einbruch in ein Museum: Nachts sind die Vitrinen verriegelt, aber 1890 war das Haus ein Bahnhof. Du schleichst zwischen Zug und Laserschranke und nimmst nur mit, was in beiden Zeiten existiert.', 'Zu zweit am Telefon: Einer lebt 1950, einer heute im selben Haus. Ihr seht euch nur als Schimmer, und wer eine Tür zumauert, sperrt vielleicht den anderen aus.'],
+    pruef: { LEVEL, phys, start },
+    neu() { const s = { stufe: 0, t: 0, tode: 0, f: new Funken(), welle: 1, rot: 0, ruck: 0, wx: 0, wy: 0, wechsel: 0 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      s.t += dt; s.f.schritt(dt); s.welle = Math.min(1, s.welle + dt * 3.4); s.rot = Math.max(0, s.rot - dt * 3); s.ruck = Math.max(0, s.ruck - dt * 4); const p = s.p;
+      if (s.tot > 0) { s.tot -= dt; if (s.tot <= 0) lade(s); return; }
+      const hoch = e.y < -.5, spr = e.A || hoch && !s.hoch; s.hoch = hoch; const r = phys(s.l, p, Math.abs(e.x) > .25 ? Math.sign(e.x) : 0, spr, e.Bn);
+      if (p.ev === 'zeit') { s.welle = 0; s.wx = p.x; s.wy = p.y - 17; s.wechsel++; s.f.stoss(p.x, p.y - 17, p.zeit ? KALT : WARM, 12, 240); Ton.ton(p.zeit ? 520 : 260, .18, .2, 'sine', p.zeit ? 260 : 520); } else if (p.ev === 'nein') { s.rot = 1; Ton.spiel('schlecht'); } else if (p.ev === 'sprung') Ton.spiel('sprung'); else if (p.ev === 'land') { s.f.stoss(p.x, p.y, '#ffffff', 4, 90); Ton.spiel('tick'); }
+      if (r === 'tot') { s.tot = .5; s.ruck = 1; s.tode++; s.f.stoss(p.x, Math.min(H - 10, p.y - 17), '#ffffff', 26, 380); Ton.spiel('knall'); }
+      if (r === 'ziel') { s.f.stoss(p.x, p.y - 30, WARM, 30, 340); if (s.stufe === 3) { s.fertig = 'sieg'; s.meldung = `Vier Räume, ${s.wechsel} Mal die Zeit gewechselt, ${s.tode} Versuche verloren`; } else { s.stufe++; lade(s); Ton.spiel('gut'); } }
+    },
+    male(c, s) {
+      const p = s.p; c.save(); if (s.ruck > 0) c.translate(Math.sin(s.t * 70) * 7 * s.ruck, 0);
+      if (s.welle < 1) { szene(c, s, 1 - p.zeit); c.save(); c.beginPath(); c.arc(s.wx, s.wy, s.welle * 1100, 0, TAU); c.clip(); szene(c, s, p.zeit); c.restore(); Z.kreis(c, s.wx, s.wy, s.welle * 1100, null, '#ffffff', 5); } else szene(c, s, p.zeit);
+      if (s.tot <= 0) { const f = p.zeit ? KALT : WARM; Z.kreis(c, p.x, p.y - 17, 24, (s.rot > 0 ? FARBE.schlecht : f) + '44'); c.save(); c.translate(p.x, p.y); const q = klemm(p.vy / 2600, -.2, .2); c.scale(1 - Math.abs(q), 1 + Math.abs(q)); const l = p.boden ? Math.sin(p.x * .16) * 5 * Math.min(1, Math.abs(p.vx) / 80) : 4; Z.linie(c, [[-6, -8], [-6 + l, 0]], '#1a1414', 6); Z.linie(c, [[6, -8], [6 - l, 0]], '#1a1414', 6); Z.wesen(c, 0, -20, 16, s.rot > 0 ? FARBE.schlecht : '#fff3d0', p.vx, p.vy * .4); Z.kasten(c, -13, -8, 26, 6, f, 3); c.restore(); }
+      s.f.male(c); c.restore(); Z.text(c, s.l.hilfe, 480, 40, 27, '#fff'); for (let i = 0; i < 4; i++) Z.kreis(c, 34 + i * 26, 40, 8, i < s.stufe ? WARM : i === s.stufe ? '#fff' : '#ffffff40'); Z.kasten(c, 806, 20, 134, 40, p.zeit ? KALT : WARM, 20); Z.text(c, p.zeit ? 'Heute' : 'Damals', 873, 41, 25, '#1a1414');
+    },
+    demo(s) { let n = s.p.n; for (const q of VOR[s.stufe] || []) { if (n < q[0]) return { x: q[1], A: n === 0 && !!q[2], Bn: n === 0 && !!q[3] }; n -= q[0]; } return {}; }
+  });
+}
+
+{
+  // Fechten auf einer Brücke: drei Höhen, gleiche Höhe pariert, jeder Treffer gewinnt Boden
+  const F = GRUPPEN.zwei.farbe, FARB = ['#4f9e2b', '#e8622c'], NAME = ['Grün', 'Orange'], BODEN = 478, REICH = 208, HOLT = .15, SCHRITT = 108, RAND = 3, DUNKEL = '#16151d';
+  const KI = [{ name: 'Lehrling', sicht: .3, wach: .35, lust: [1.1, 2], finte: 0, hut: '#8a5a2b' }, { name: 'Hauptmann', sicht: .22, wach: .6, lust: [.7, 1.4], finte: .3, hut: '#3b4f8f' }, { name: 'Alte Meisterin', sicht: .16, wach: .76, lust: [.45, 1], finte: .5, hut: '#8f2f5b' }];
+  const SPRUCH = ['Klinge auf seiner Höhe: Stich abgewehrt. Dann sofort zurückstechen.', 'Er täuscht jetzt an. Stich dorthin, wo keine Klinge ist.', 'Sie liest dich. Wechsle die Höhe erst im letzten Moment.'];
+  const blick = i => i ? 1 : -1, platz = (s, i) => B / 2 + s.stand * SCHRITT - blick(i) * 122;
+  const stell = s => { for (const p of s.P) Object.assign(p, { art: 'steht', t: 0, pause: .15, fall: 0 }); s.los = .35; };
+  const gefecht = s => { s.stand = 0; s.sturz = 0; s.tr = null; s.P = [0, 1].map(i => ({ i, x: B / 2 - blick(i) * 122, h: 0, sh: 0, aus: 0, geh: 0, wort: null, ki: { h: 0, hbis: 0, lust: 1, G: [] } })); stell(s); s.los = 1.3; };
+  const sag = (p, t, d = .8) => { p.wort = { s: t, t: d }; };
+  // Computer: sieht die Klinge gegenüber nur verzögert
+  const denke = (s, i, K, dt) => {
+    const p = s.P[i], g = s.P[1 - i], k = p.ki, d = Math.abs(p.x - g.x); k.G.push({ art: g.art, h: g.h, sh: g.sh }); if (k.G.length > 30) k.G.shift(); const alt = k.G[Math.max(0, k.G.length - 1 - Math.round(K.sicht * 60))];
+    k.hbis -= dt; k.lust -= dt; let vor = 0, stich = false;
+    if (alt.art === 'holt' || g.art === 'holt' && g.t > K.sicht * .5) { if (!k.sah) { k.sah = true; if (Math.random() < K.wach) { k.h = g.sh; k.hbis = .4; } } } else k.sah = false;
+    if (k.hbis <= 0) { k.h = Math.random() < .55 ? Math.round(alt.h) : aus([-1, 0, 1]); k.hbis = zufall(.35, .9); }
+    if (g.art === 'offen' || g.art === 'zurueck' && g.t < .12) { if (d > REICH - 12) vor = 1; else { stich = true; k.lust = zufall(...K.lust); } }
+    else if (k.lust < 0) { if (d > REICH - 14) vor = 1; else { const frei = [-1, 0, 1].filter(h => Math.abs(h - alt.h) > .5); if (Math.random() < K.finte) { k.h = aus([-1, 0, 1]); k.hbis = .25; k.lust = .16; } else { k.h = aus(frei); k.hbis = .3; stich = true; k.lust = zufall(...K.lust); } } }
+    else { const will = k.lust < .4 ? 205 : 236; vor = d > will + 14 ? .8 : d < will - 14 ? -1 : 0; }
+    return { vor, h: k.h, stich };
+  };
+  const tu = (s, p, w, dt) => {
+    const g = s.P[1 - p.i], u = blick(p.i); p.t += dt; p.pause -= dt;
+    if (p.art === 'steht') { p.h = naeher(p.h, w.h, dt * 10); if (w.vor) { p.x += u * w.vor * (w.vor > 0 ? 235 : 200) * dt; p.geh += dt * 11 * w.vor; } if (w.stich && p.pause <= 0) { p.art = 'holt'; p.t = 0; p.sh = w.h; Ton.ton(420, .1, .09, 'sine', 700); } }
+    else if (p.art === 'holt') { p.h = naeher(p.h, p.sh, dt * 14); if (p.t >= HOLT) { p.art = 'stich'; p.t = 0; p.neu = true; Ton.zisch(.09, 2600, .22, 900); } }
+    else if (p.art === 'stich') { if (p.t > .13) { p.art = 'zurueck'; p.t = 0; } } else if (p.t > (p.art === 'offen' ? .6 : .26)) { p.art = 'steht'; p.t = 0; p.pause = .05; }
+    const m = B / 2 + s.stand * SCHRITT; p.x = u > 0 ? klemm(p.x, m - 235, g.x - 96) : klemm(p.x, g.x + 96, m + 235); p.x = klemm(p.x, 92, B - 92);
+  };
+  const spitze = p => ({ x: p.x + blick(p.i) * (178 * (p.aus > .5 ? 1.1 : .8)), y: BODEN - 104 + p.h * 40 });
+  const loese = s => {
+    const n = s.P.filter(p => p.neu); for (const p of n) p.neu = false; if (!n.length || Math.abs(s.P[0].x - s.P[1].x) > REICH) return; const [p] = n, g = s.P[1 - p.i], m = { x: (p.x + g.x) / 2, y: BODEN - 104 + p.sh * 40 }, klirr = (x = 1) => { Ton.ton(1900, .16, .16 * x, 'triangle', 1300); Ton.ton(2700, .1, .1 * x, 'square', 2100); s.f.stoss(m.x, m.y, '#fff6c8', 14, 300); s.beben = .1; };
+    if (n.length === 2 || g.art === 'holt' && g.sh === p.sh || g.art === 'stich' && g.sh === p.sh) { klirr(); for (const q of s.P) { q.art = 'zurueck'; q.t = 0; q.x -= blick(q.i) * 26; } sag(p, 'Klinge auf Klinge', .7); return; }
+    if (g.art === 'steht' && Math.abs(g.h - p.sh) < .5) { klirr(1.3); p.art = 'offen'; p.t = 0; p.x -= blick(p.i) * 10; g.pause = 0; sag(g, 'Pariert', .7); return; }
+    s.tr = { von: p.i, t: .8 }; s.stand += blick(p.i); g.art = 'treffer'; g.t = 0; p.art = 'stich'; p.t = 0; s.beben = .28; s.blitz = .12; Ton.spiel('treffer'); Ton.ton(260, .3, .25, 'sawtooth', 90); s.f.stoss(g.x, m.y, FARB[g.i], 26, 380); s.f.stoss(g.x, m.y, '#fff', 10, 260); sag(p, p.sh < 0 ? 'Hoch!' : p.sh > 0 ? 'Tief!' : 'Mitte!', .8); if (!s.mensch && !p.i) s.punkte += 10 + s.stufe * 5;
+    if (Math.abs(s.stand) >= RAND) { s.sturz = 2; s.sieger = p.i; g.fall = .001; g.vy = -330; s.tr = null; Ton.ton(700, .8, .22, 'sine', 90); }
+  };
+  Labor.neu({
+    id: 'fechten', titel: 'Fechten', gruppe: 'zwei', neu2: true, satz: 'Drei Höhen, eine Klinge: Stich dorthin, wo nichts im Weg ist.', tasten: [['Pfeil links und rechts', 'vor und zurück'], ['Pfeil hoch und runter', 'Klinge hoch oder tief'], ['Leertaste', 'zustechen'], ['WASD und F', 'zweiter Mensch']], touch: { knueppel: true, a: 'Stich' }, ziel: 'Du bist rechts. Triff, wo die Klinge nicht deckt, und dräng den anderen von der Brücke.', vorbild: 'Nidhogg',
+    ideen: ['Ein Duell durch ein ganzes Theater: Jeder Treffer treibt euch eine Kulisse weiter, vom Königssaal über die Hinterbühne bis ins Foyer, und das Publikum wirft dem mutigeren Fechter Requisiten zu.', 'Eine Fechtschule für Erben: Jede Schülerin, die du ausbildest, lernt nur die Finten, mit denen du sie selbst getroffen hast. Am Ende forderst du deine eigenen Gewohnheiten heraus.', 'Zwei Fechter auf einem fahrenden Zugdach mit niedrigen Tunneln: Hohe Klinge heißt aufrecht stehen, und wer im falschen Moment hoch deckt, hat bald keinen Hut mehr.'],
+    neu() { const s = { zeit: 0, stufe: 0, punkte: 0, siege: [0, 0], f: new Funken(), beben: 0, blitz: 0, mensch: false, still: 0 }; gefecht(s); return s; },
+    schritt(s, e, dt) {
+      s.zeit += dt; s.f.schritt(dt); s.beben = Math.max(0, s.beben - dt); s.blitz = Math.max(0, s.blitz - dt); s.still += dt; if (e.x2 || e.y2 || e.a2) { s.still = 0; if (!s.mensch) { s.mensch = true; s.siege = [0, 0]; Ton.spiel('gut'); } } else if (s.mensch && s.still > 6) { s.mensch = false; s.siege = [0, 0]; }
+      for (const p of s.P) { if (p.wort && (p.wort.t -= dt) <= 0) p.wort = null; p.aus += ((p.art === 'stich' ? 1 : p.art === 'holt' ? -.25 : p.art === 'offen' ? .25 : 0) - p.aus) * (p.art === 'stich' ? .55 : .22); if (p.fall) { p.fall += dt; p.vy += 1300 * dt; p.y = Math.min(400, (p.y || 0) + p.vy * dt); p.x -= blick(p.i) * 190 * dt; } else p.y = 0; }
+      if (s.sturz > 0) { const v = s.sturz; s.sturz -= dt; const g = s.P[1 - s.sieger]; if (v > 1.05 && s.sturz <= 1.05) { Ton.zisch(.5, 700, .5, 2000); s.f.stoss(klemm(g.x, 40, B - 40), 575, '#d8f0ee', 40, 420); } if (s.sturz <= 0) { const w = s.sieger; s.siege[w]++; if (s.mensch) { if (s.siege[w] >= 2) { s.fertig = 'sieg'; s.punkte = undefined; s.meldung = `${NAME[w]} gewinnt ${s.siege[w]} zu ${s.siege[1 - w]}`; } else gefecht(s); } else if (w) gefecht(s); else { s.punkte += 100; if (s.stufe >= 2) { s.fertig = 'sieg'; s.meldung = 'Alle drei liegen im Fluss'; } else { s.stufe++; Ton.spiel('sieg'); gefecht(s); } } } return; }
+      if (s.tr) { s.tr.t -= dt; for (const p of s.P) { const z = platz(s, p.i); p.x += (z - p.x) * .09; p.geh += Math.abs(z - p.x) * dt * .12; p.t += dt; if (p.art === 'stich' && p.t > .22) p.art = 'steht'; p.h = naeher(p.h, 0, dt * 2); } if (s.tr.t <= 0) { s.tr = null; stell(s); } return; }
+      if (s.los > 0) { s.los -= dt; if (s.los <= 0) Ton.ton(880, .12, .16); return; }
+      const [p, q] = s.P, hoehe = y => y < -.45 ? -1 : y > .45 ? 1 : 0, gang = x => Math.abs(x) > .3 ? Math.sign(x) : 0; tu(s, p, { vor: -gang(e.x), h: hoehe(e.y), stich: e.A }, dt); tu(s, q, s.mensch ? { vor: gang(e.x2), h: hoehe(e.y2), stich: e.A2 } : denke(s, 1, KI[s.stufe], dt), dt); loese(s);
+    },
+    male(c, s) {
+      const G = c.createLinearGradient(0, 0, 0, BODEN); G.addColorStop(0, '#31523f'); G.addColorStop(.55, '#a3c26b'); G.addColorStop(1, '#f3e9a8'); c.fillStyle = G; c.fillRect(0, 0, B, H); Z.kreis(c, 480, 330, 150, '#fff6cf66'); Z.kreis(c, 480, 330, 112, '#fffbe6');
+      for (let i = 0; i < 13; i++) { const x = i * 82 - 30, h = 60 + i * 53 % 90; Z.kasten(c, x, 420 - h, 62, h + 160, '#6f9158'); if (i % 3 === 0) Z.vieleck(c, [[x - 6, 420 - h], [x + 31, 360 - h], [x + 68, 420 - h]], '#6f9158'); if (i % 2) Z.kasten(c, x + 22, 440 - h, 14, 20, '#f3e9a8'); }
+      Z.kasten(c, 0, 540, B, 60, '#3d6f66'); for (let i = 0; i < 16; i++) { const x = (i * 71 + s.zeit * 22) % 1040 - 40; Z.linie(c, [[x, 556 + i * 13 % 36], [x + 34, 556 + i * 13 % 36]], '#7fb5a4', 4); }
+      c.save(); if (s.beben) c.translate(Math.sin(s.zeit * 95) * s.beben * 34, Math.cos(s.zeit * 77) * s.beben * 16);
+      // Brücke
+      Z.kasten(c, 44, BODEN, B - 88, 34, '#2b2a33', 6); for (const x of [190, 480, 770]) { Z.vieleck(c, [[x - 26, BODEN + 30], [x + 26, BODEN + 30], [x + 18, 600], [x - 18, 600]], '#2b2a33'); } for (let i = -RAND; i <= RAND; i++) { const x = B / 2 + i * SCHRITT, an = i === s.stand; Z.kasten(c, x - 46, BODEN + 7, 92, 12, an ? '#ffe27a' : i < 0 ? '#7a4630' : i > 0 ? '#456b34' : '#5a5866', 6); }
+      for (const p of [s.P[1], s.P[0]]) {
+        const u = blick(p.i), hit = p.art === 'treffer', a = p.aus, gx = hit || p.fall ? 0 : Math.sin(p.geh) * 10; c.save(); c.translate(p.x, BODEN + (p.y || 0)); if (p.fall) { c.translate(0, -70); c.rotate(-u * p.fall * 5); c.translate(0, 70); } if (hit && !p.fall) c.rotate(-u * .34 * Math.min(1, p.t * 9) * Math.max(0, 1 - Math.max(0, p.t - .45) * 3));
+        if (!p.fall) { c.beginPath(); c.ellipse(u * 10, 3, 62 + a * 26, 8, 0, 0, TAU); c.fillStyle = '#00000040'; c.fill(); }
+        const hx = u * (4 + a * 34), hy = -72 + Math.max(0, a) * 16, sx = hx + u * (10 + a * 16), sy = hy - 52, kx = sx + u * 8, ky = sy - 30, sw = Math.sin(s.zeit * 6 + p.i) * 6;
+        Z.linie(c, [[hx, hy], [-u * 26, -36], [-u * (42 + gx), -4], [-u * (28 + gx), -3]], DUNKEL, 15); Z.linie(c, [[hx, hy], [u * (36 + a * 40), -44 + a * 6], [u * (38 + gx + a * 62), -4], [u * (54 + gx + a * 62), -3]], DUNKEL, 15); Z.linie(c, [[hx, hy], [sx, sy + 4]], DUNKEL, 34); Z.linie(c, [[hx - u * 12, hy - 4], [hx + u * 12, hy - 4]], FARB[p.i], 9);
+        Z.linie(c, [[sx, sy + 6], [sx - u * 34, sy - 6 + a * 16], [sx - u * 46, sy - 34 + a * 40]], DUNKEL, 11); Z.kreis(c, kx, ky, 21, DUNKEL); Z.kreis(c, kx + u * 9, ky - 2, 5.5, '#fff'); Z.kreis(c, kx + u * 11, ky - 2, 2.6, '#111'); Z.vieleck(c, [[kx - 32, ky - 10], [kx + 32, ky - 10], [kx + 15, ky - 17], [kx + 11, ky - 32], [kx - 13, ky - 32], [kx - 16, ky - 17]], p.i && !s.mensch ? KI[s.stufe].hut : DUNKEL); Z.linie(c, [[kx - u * 14, ky + 20], [kx - u * 40, ky + 18 + sw], [kx - u * 62, ky + 26 - sw]], FARB[p.i], 10);
+        // Klinge: Höhe der Hand ist die gedeckte Höhe
+        const off = p.art === 'offen', dx = sx + u * (40 + a * 26), dy = -104 + p.h * 40, L = 96, wi = off ? -1.1 : hit ? .8 : p.h * -.04; Z.linie(c, [[sx, sy + 6], [(sx + dx) / 2, (sy + dy) / 2 + 12], [dx, dy]], DUNKEL, 11); const ex = dx + u * Math.cos(wi) * L, ey = dy + Math.sin(wi) * L; if (p.art === 'stich' && p.t < .13) Z.linie(c, [[dx - u * 50, dy], [ex, ey]], '#ffffffaa', 14); Z.linie(c, [[dx, dy], [ex, ey]], DUNKEL, 7); Z.linie(c, [[dx, dy], [ex, ey]], p.art === 'holt' ? '#ff5a3c' : '#f7fbff', 4); Z.linie(c, [[dx + u * 3, dy - 10], [dx + u * 3, dy + 10]], '#d9a63a', 6);
+        if (p.art === 'steht' && !s.sturz) { c.beginPath(); c.arc(dx - u * 26, dy, 44, u > 0 ? -.42 : Math.PI - .42, u > 0 ? .42 : Math.PI + .42); c.strokeStyle = FARB[p.i]; c.lineWidth = 8; c.lineCap = 'round'; c.stroke(); } c.restore();
+        if (p.wort) { const w = p.wort.s.length * 13 + 34, x = klemm(p.x, w / 2 + 8, B - w / 2 - 8); c.globalAlpha = Math.min(1, p.wort.t * 5); Z.kasten(c, x - w / 2, 246, w, 42, '#fff', 21, FARB[p.i], 4); Z.text(c, p.wort.s, x, 268, 25, DUNKEL); c.globalAlpha = 1; } else if (off && !s.sturz) Z.text(c, 'offen!', p.x, 268, 26, '#c23616');
+      }
+      s.f.male(c); c.restore(); if (s.blitz) { c.globalAlpha = s.blitz * 4; Z.grund(c, '#fff'); c.globalAlpha = 1; }
+      // Anzeige
+      Z.kasten(c, 0, 0, B, 88, '#16151dcc'); Z.kasten(c, 18, 16, 14, 56, FARB[1], 7); Z.kasten(c, B - 32, 16, 14, 56, FARB[0], 7); Z.text(c, s.mensch ? 'Orange' : KI[s.stufe].name, 44, 30, 28, '#fff', 'left'); Z.text(c, s.mensch ? 'WASD und F' : 'Computer, F drücken zum Mitspielen', 44, 62, 22, '#cfd8c4', 'left'); Z.text(c, s.mensch ? 'Grün' : 'Du', B - 44, 30, 28, '#fff', 'right'); Z.text(c, s.mensch ? `${s.siege[1]} zu ${s.siege[0]}` : `Gegner ${s.stufe + 1} von 3`, B - 44, 62, 22, '#cfd8c4', 'right');
+      for (let i = -RAND; i <= RAND; i++) { const x = 590 + i * 30; Z.kreis(c, x, 44, i === s.stand ? 12 : 7, i === s.stand ? '#ffe27a' : Math.abs(i) === RAND ? FARB[i < 0 ? 1 : 0] : '#5c6270'); }
+      if (s.sturz > 0) Z.text(c, s.mensch ? `${NAME[s.sieger]} hat die Brücke` : s.sieger ? 'Platsch. Gleich noch mal' : 'Von der Brücke gefegt', B / 2, 170, 46, '#fff'); else if (s.los > .36) { Z.text(c, 'En garde', B / 2, 150, 52, '#fff'); }
+      if (!s.mensch && !(s.sturz > 0)) { Z.kasten(c, 70, 552, 820, 42, '#16151dcc', 12); Z.text(c, SPRUCH[s.stufe], B / 2, 574, 24, '#fff'); }
+    },
+    demo(s) { if (s.los > 0 || s.sturz > 0 || s.tr) return {}; const w = denke(s, 0, { sicht: .13, wach: .85, lust: [.4, .9], finte: .25 }, 1 / 60); return { x: -Math.sign(w.vor), y: w.h, A: w.stich }; }
+  });
+}
+
+{
   // Fangen mit Bombe: Berührung gibt sie weiter. Wer sie beim Knall hat, verliert die Runde.
   const F = GRUPPEN.zwei.farbe, R = 22, FA = ['#ff6b4a', '#2fb5a6'], NAME = ['Rot', 'Türkis'], G = 40, M = 24, N = 15;
   // k: Kisten [x, y, w, h], s: Säulen [x, y, r], p: Prellbälle, e: Eis [x, y, r], t: Tunnelpaar
@@ -2516,6 +3417,81 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
 }
 
 {
+  // Ein Raupenfahrzeug, zwei Fahrer, jeder hat nur eine Kette. Maße der Strecken in Feldern zu 40 px, Feld 24 x 13
+  const U = 40, OY = 76, RE = '#7fb04a', LI = '#f08a3c', LANG = 34, BREIT = 27, TEMPO = 168, DREH = 1.75;
+  const BAHN = [
+    { name: 'Hinterhof', soll: 20, start: [2.5, 2.5, 0], ziel: [19.6, 9.4, 3.6, 3], wand: [[7, 0, 1, 8], [15, 5, 1, 8]], kiste: [], weg: [[3.4, 7], [7, 10.4], [11, 8.4], [12.4, 4.6], [15.5, 2.5], [19.5, 3.6], [21.4, 10.9]], tipp: 'Beide vor: geradeaus. Lässt einer los, dreht ihr euch zu ihm.' },
+    { name: 'Umzugslager', soll: 21, start: [2.5, 10.5, 0], ziel: [20, .6, 3.4, 3], wand: [[7, 0, 1, 4.4], [7, 8.4, 1, 4.6], [14.5, 0, 1, 8.6]], kiste: [[7.5, 5.5], [7.5, 7.3], [10.8, 8.2], [15, 10], [15, 11.8], [18.6, 6.2], [20.8, 6.4]], weg: [[4, 6.7], [9, 6.4], [12, 10.2], [16.5, 10.9], [19.6, 9], [21.6, 2.1]], tipp: 'Kisten im Weg? Einfach durchschieben.' },
+    { name: 'Die Schleuse', soll: 27, start: [2.2, 1.5, 0], ziel: [.6, 9.4, 3.4, 3], wand: [[0, 3, 17, 1], [21, 3, 3, 1], [12, 4, 1, 5.4], [6, 7.6, 1, 5.4]], kiste: [[8, 1.5]], platte: [20.3, 0, 3.7, 3], tor: [17, 3, 4, 1], weg: [[19.6, 1.5, 1], [19, 5.6], [15.5, 10.6], [11.6, 11.2], [9.2, 9], [8.4, 6.2], [5.4, 5.7], [2.4, 10.8]], tipp: 'Schieb die Kiste auf die Platte, dann geht das Tor auf.' },
+    { name: 'Alter Steg', soll: 22, start: [2, 2, 0], ziel: [20, .8, 3.2, 2.6], wand: [], kiste: [[7, 2], [15.2, 10.4]], land: [[.4, .3, 11.8, 3.4], [8.6, .3, 3.6, 11.9], [8.6, 8.6, 14.8, 3.6], [19.8, .4, 3.6, 11.8]], weg: [[10.2, 2.1], [10.4, 10.2], [21.4, 10.4], [21.6, 2.2]], tipp: 'Rundum Wasser. Kisten schwimmen nicht, ihr auch nicht.' }
+  ];
+  const px = r => ({ x: r[0] * U, y: r[1] * U + OY, w: r[2] * U, h: r[3] * U }), drin = (p, r, m = 0) => p.x > r.x - m && p.x < r.x + r.w + m && p.y > r.y - m && p.y < r.y + r.h + m, winkel = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const AUSSEN = [{ x: -90, y: -100, w: 90, h: 900 }, { x: B, y: -100, w: 90, h: 900 }, { x: -90, y: OY - 90, w: 1200, h: 90 }, { x: -90, y: OY + 13 * U, w: 1200, h: 90 }];
+  const lade = (s, neu = true) => { const b = BAHN[s.stufe], [x, y, w] = b.start; Object.assign(s, { b, x: x * U, y: y * U + OY, w: w, l: 0, r: 0, zl: 0, zr: 0, spur: [], ki: 0, wort: null, wp: 0, weg: 0, sinkt: 0, geschafft: 0, tor: 0, haltR: 0, wand: b.wand.map(px), ziel: px(b.ziel), land: b.land && b.land.map(px), platte: b.platte && px(b.platte), torR: b.tor && px(b.tor), kiste: b.kiste.map(([x, y], i) => ({ x: x * U, y: y * U + OY, r: 31, i, sinkt: 0 })) }); if (neu) { s.uhr = 0; s.los = 1; } };
+  // Überlappung gedrehtes Rechteck gegen achsenparalleles: kleinster Weg heraus (für das Fahrzeug)
+  const stoss = (s, R) => {
+    const cx = R.x + R.w / 2, cy = R.y + R.h / 2, dx = s.x - cx, dy = s.y - cy, hw = R.w / 2, hh = R.h / 2, C = Math.cos(s.w), S = Math.sin(s.w); if (Math.abs(dx) > hw + 46 || Math.abs(dy) > hh + 46) return null; let best = null;
+    for (const [ax, ay] of [[1, 0], [0, 1], [C, S], [-S, C]]) { const d = dx * ax + dy * ay, a = hw * Math.abs(ax) + hh * Math.abs(ay), b = LANG * Math.abs(C * ax + S * ay) + BREIT * Math.abs(-S * ax + C * ay), t = a + b - Math.abs(d); if (t <= 0) return null; if (!best || t < best.t) best = { t, x: ax * (Math.sign(d) || 1), y: ay * (Math.sign(d) || 1) }; } return best;
+  };
+  const kk = (k, R) => { const a = k.r + R.w / 2 - Math.abs(k.x - R.x - R.w / 2), b = k.r + R.h / 2 - Math.abs(k.y - R.y - R.h / 2); return a > 0 && b > 0 ? a < b ? { x: a * Math.sign(k.x - R.x - R.w / 2 || 1), y: 0 } : { x: 0, y: b * Math.sign(k.y - R.y - R.h / 2 || 1) } : null; }, alsR = k => ({ x: k.x - k.r, y: k.y - k.r, w: k.r * 2, h: k.r * 2 });
+  // Kurs zum nächsten Wegpunkt: gibt Winkelfehler zurück (plus heißt rechts herum)
+  const kurs = s => { let p = s.b.weg[s.wp]; if (!p) return 0; return winkel(Math.atan2(p[1] * U + OY - s.y, p[0] * U - s.x) - s.w); };
+  const beifahrer = s => { const f = kurs(s), v = s.zr; if (v < -.2) return f > .6 ? 1 : v; if (v > .2) { if (f > .5 && !s.wort) s.wort = { s: 'Lass kurz los!', t: .9 }; return f > .1 ? 1 : klemm(v + f * 2.6, -1, 1); } return f > .16 ? klemm(f * 1.8, .45, 1) : f < -.16 ? klemm(f * 1.8, -1, -.45) : 0; };
+  const mauern = s => s.torR && s.tor < .7 ? [...s.wand, s.torR, ...AUSSEN] : [...s.wand, ...AUSSEN];
+  Labor.neu({
+    id: 'kettenfahrzeug', titel: 'Eine Kette pro Kopf', gruppe: 'zwei', neu2: true, satz: 'Ein Raupenfahrzeug, zwei Fahrer, und jeder hat nur eine Kette.', tasten: [['Pfeil hoch und runter', 'rechte Kette'], ['W und S', 'linke Kette'], ['Leertaste halten', 'Strecke neu']], touch: { knueppel: true, a: 'Neu' }, ziel: 'Du fährst die rechte Kette, dein Partner die linke. Bringt die Raupe durch vier Strecken ins Ziel.', vorbild: 'Overcooked',
+    ideen: ['Ein Bergungsteam im Schneesturm: Jeder sieht nur aus seinem Seitenfenster, die eine die Schlucht, der andere die Felswand. Wer nichts sagt, fährt den anderen in den Abgrund.', 'Fahrschule für zerstrittene Paare: Jede Stunde kommt ein Bauteil dazu, Kran, Hupe, Scheibenwischer, und jedes gehört nur einem. Der Fahrlehrer hinten bewertet den Ton, nicht die Zeit.', 'Ein riesiger Umzugsroboter in einer Altstadt, ein Bein pro Kopf: Ihr tragt ein Klavier durch Gassen, und die Nachbarn schicken Rechnungen für jeden Blumenkübel.'],
+    neu() { const s = { zeit: 0, stufe: 0, punkte: 0, f: new Funken(), beben: 0, mensch: false, still: 9 }; lade(s); return s; },
+    schritt(s, e, dt) {
+      s.zeit += dt; s.f.schritt(dt); s.beben = Math.max(0, s.beben - dt); s.still += dt; if (e.y2 || e.x2 || e.a2) { s.still = 0; if (!s.mensch) { s.mensch = true; Ton.spiel('gut'); s.wort = null; } } else if (s.mensch && s.still > 6) s.mensch = false; if (s.wort && (s.wort.t -= dt) <= 0) s.wort = null;
+      if (s.geschafft > 0) { s.l = naeher(s.l, 0, dt * 3); s.r = naeher(s.r, 0, dt * 3); if ((s.geschafft -= dt) <= 0) { if (s.stufe >= BAHN.length - 1) { s.fertig = 'sieg'; s.meldung = 'Vier Strecken, zwei Ketten, ein Team'; } else { s.stufe++; lade(s); } } return; }
+      if (s.sinkt > 0) { if ((s.sinkt -= dt) <= 0) lade(s, false); return; } s.haltR = e.a ? s.haltR + dt : 0; if (s.haltR > .6) { lade(s); Ton.spiel('dreh'); return; } if (s.los > 0) s.los -= dt; else s.uhr += dt;
+      // Ketten
+      const st = y => Math.abs(y) > .25 ? klemm(-y * 1.25, -1, 1) : 0; s.zr = st(e.y); s.zl = s.mensch ? st(e.y2) : beifahrer(s); s.l = naeher(s.l, s.zl, dt * 6); s.r = naeher(s.r, s.zr, dt * 6); const v = (s.l + s.r) / 2 * TEMPO * (s.last ? .78 : 1); s.w = winkel(s.w + (s.l - s.r) * DREH * dt); s.x += Math.cos(s.w) * v * dt; s.y += Math.sin(s.w) * v * dt; s.weg += Math.abs(v) * dt;
+      const ax = s.x, ay = s.y, M = mauern(s); s.last = false;
+      for (let q = 0; q < 3; q++) {
+        for (const k of s.kiste) if (!k.sinkt) { const t = stoss(s, alsR(k)); if (t) { k.x -= t.x * t.t; k.y -= t.y * t.t; s.last = true; } }
+        for (const k of s.kiste) if (!k.sinkt) { for (const j of s.kiste) if (j !== k && !j.sinkt) { const t = kk(k, alsR(j)); if (t) { k.x += t.x / 2; k.y += t.y / 2; j.x -= t.x / 2; j.y -= t.y / 2; } } for (const m of M) { const t = kk(k, m); if (t) { k.x += t.x; k.y += t.y; } } }
+        for (const k of s.kiste) if (!k.sinkt) { const t = stoss(s, alsR(k)); if (t) { s.x += t.x * t.t; s.y += t.y * t.t; } } for (const m of M) { const t = stoss(s, m); if (t) { s.x += t.x * t.t; s.y += t.y * t.t; } }
+      }
+      const an = Math.hypot(s.x - ax, s.y - ay); if (an > 1.6 && !s.rumms) { Ton.zisch(.08, 400, .3, 150); s.beben = .1; s.f.stoss(s.x + Math.cos(s.w) * 34 * Math.sign(v), s.y + Math.sin(s.w) * 34 * Math.sign(v), '#e8d9b0', 6, 160); s.rumms = .4; } s.rumms = Math.max(0, (s.rumms || 0) - dt); if (s.last && s.zeit % .22 < dt) Ton.zisch(.09, 260, .13, 160);
+      if ((s.l || s.r) && s.zeit % .13 < dt) Ton.ton(62 + Math.abs(v) * .12, .07, .06, 'sawtooth', 50); if (s.weg > 11) { s.weg = 0; s.spur.push([s.x, s.y, s.w]); if (s.spur.length > 260) s.spur.shift(); }
+      const p = s.b.weg[s.wp]; if (p && Math.hypot(p[0] * U - s.x, p[1] * U + OY - s.y) < 44 && (!p[2] || s.tor > .7)) s.wp++; if (p && p[2] && s.tor > .7) s.wp++; if (!s.platte || s.tor > .7) for (let j = s.b.weg.length - 1; j > s.wp; j--) { const o = s.b.weg[j]; if (Math.hypot(o[0] * U - s.x, o[1] * U + OY - s.y) < 40) { s.wp = j; break; } }
+      if (s.platte) { const auf = s.kiste.some(k => drin(k, s.platte)); if (auf && !s.auf) { Ton.spiel('gut'); Ton.ton(110, .7, .2, 'sawtooth', 160); } s.auf = auf; if (auf || s.tor < .7 || !stoss(s, s.torR)) s.tor = naeher(s.tor, auf ? 1 : 0, dt * 1.6); }
+      if (s.land) { const fest = k => s.land.some(r => drin(k, r)); for (const k of s.kiste) if (k.sinkt) k.sinkt = Math.min(1, k.sinkt + dt * 1.6); else if (!fest(k)) { k.sinkt = .01; Ton.zisch(.4, 700, .45, 1800); s.f.stoss(k.x, k.y, '#d6f1f5', 26, 260); if (!s.wort) s.wort = { s: 'Blubb', t: .8 }; } if (!fest(s)) { s.sinkt = 1.1; Ton.zisch(.5, 600, .5, 1900); Ton.spiel('schlecht'); s.f.stoss(s.x, s.y, '#d6f1f5', 44, 330); return; } }
+      if (drin(s, s.ziel)) { s.geschafft = 1.7; s.punkte += 100 + Math.max(0, Math.round((s.b.soll * 1.6 - s.uhr) * 4)); s.gut = s.uhr <= s.b.soll; Ton.spiel('sieg'); s.wort = { s: s.gut ? 'Wie ein Uhrwerk!' : 'Angekommen!', t: 1.7 }; for (const f of [RE, LI, '#fff', FARBE.gelb]) s.f.stoss(s.x, s.y, f, 16, 330); }
+    },
+    male(c, s) {
+      const b = s.b; Z.grund(c, s.land ? '#2f6f86' : '#c9b083'); c.save(); if (s.beben) c.translate(Math.sin(s.zeit * 90) * s.beben * 30, Math.cos(s.zeit * 71) * s.beben * 20);
+      if (s.land) { for (let i = 0; i < 40; i++) { const x = (i * 131 + s.zeit * 14) % 1020 - 30, y = OY + 14 + i * 97 % 500; Z.linie(c, [[x, y], [x + 26, y]], '#5b9cb0', 4); } for (const r of s.land) Z.kasten(c, r.x - 5, r.y + 5, r.w + 10, r.h + 9, '#5a4128', 8); for (const r of s.land) Z.kasten(c, r.x, r.y, r.w, r.h, '#c79a63', 5); c.strokeStyle = '#a87c49'; c.lineWidth = 3; c.beginPath(); for (const r of [s.land[0], s.land[2]]) for (let x = r.x + 26; x < r.x + r.w - 4; x += 26) { c.moveTo(x, r.y + 3); c.lineTo(x, r.y + r.h - 3); } c.stroke(); }
+      else for (let i = 0; i < 70; i++) Z.kasten(c, i * 173 % 950, OY + i * 89 % 515, 10 + i % 4 * 5, 6, i % 2 ? '#bda373' : '#d6bf95', 3);
+      // Ziel
+      const z = s.ziel; Z.kasten(c, z.x, z.y, z.w, z.h, '#ffffff', 8); for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) Z.kasten(c, z.x + i * z.w / 6, z.y + j * z.h / 5, z.w / 6, z.h / 5, '#39424f'); Z.kasten(c, z.x, z.y, z.w, z.h, null, 8, FARBE.gelb, 5 + Math.sin(s.zeit * 5) * 2); Z.kasten(c, z.x + z.w / 2 - 40, z.y + z.h / 2 - 20, 80, 40, FARBE.gelb, 20); Z.text(c, 'Ziel', z.x + z.w / 2, z.y + z.h / 2 + 2, 28, '#222');
+      if (s.platte) { const p = s.platte; Z.kasten(c, p.x + 8, p.y + 10, p.w - 16, p.h - 20, s.auf ? '#8fd15a' : '#e8c24a', 10, '#6b5320', 4); if (!s.auf) Z.text(c, 'Kiste', p.x + p.w / 2, p.y + p.h / 2, 26, '#5a4518'); }
+      // Kettenspuren
+      c.strokeStyle = s.land ? '#8a643b88' : '#9c835488'; c.lineWidth = 5; c.lineCap = 'butt'; c.beginPath(); for (const [x, y, w] of s.spur) { const C = Math.cos(w), S = Math.sin(w); for (const d of [-19, 19]) { const X = x - S * d, Y = y + C * d; c.moveTo(X + S * 8, Y - C * 8); c.lineTo(X - S * 8, Y + C * 8); } } c.stroke();
+      // Wegweiser zum nächsten Wegpunkt
+      const wp = b.weg[s.wp]; if (wp && s.wp < b.weg.length - 1 && !s.geschafft) { const x = wp[0] * U, y = wp[1] * U + OY; Z.kreis(c, x, y, 13 + Math.sin(s.zeit * 6) * 4, null, '#ffffffcc', 5); Z.kreis(c, x, y, 5, '#fff'); }
+      for (const m of s.wand) { Z.kasten(c, m.x + 5, m.y + 8, m.w, m.h, '#00000033', 6); Z.kasten(c, m.x, m.y, m.w, m.h, '#7a4a3a', 6); Z.kasten(c, m.x + 4, m.y + 3, m.w - 8, m.h - 13, '#a8644b', 5); c.strokeStyle = '#8a5140'; c.lineWidth = 3; c.beginPath(); if (m.h > m.w) for (let y = m.y + 24; y < m.y + m.h - 12; y += 24) { c.moveTo(m.x + 5, y); c.lineTo(m.x + m.w - 5, y); } else for (let x = m.x + 34; x < m.x + m.w - 8; x += 34) { c.moveTo(x, m.y + 4); c.lineTo(x, m.y + m.h - 11); } c.stroke(); }
+      if (s.torR) { const m = s.torR, w = m.w / 2 * (1 - s.tor) + 6; for (const x of [m.x, m.x + m.w - w]) { Z.kasten(c, x, m.y + 6, w, m.h - 12, '#4d5868', 4, '#2b323d', 3); for (let q = x + 10; q < x + w - 8; q += 22) Z.linie(c, [[q, m.y + 12], [q + 6, m.y + m.h - 12]], FARBE.gelb, 5); } }
+      for (const k of s.kiste) { const r = k.r * (1 - k.sinkt * .5); if (k.sinkt >= 1) continue; c.globalAlpha = 1 - k.sinkt; Z.kasten(c, k.x - r + 4, k.y - r + 7, r * 2, r * 2, '#00000033', 6); Z.kasten(c, k.x - r, k.y - r, r * 2, r * 2, ['#d9a04e', '#c98d5a', '#e0b45f'][k.i % 3], 6, '#7a5328', 4); Z.linie(c, [[k.x - r + 9, k.y - r + 9], [k.x + r - 9, k.y + r - 9]], '#7a5328', 4); Z.linie(c, [[k.x + r - 9, k.y - r + 9], [k.x - r + 9, k.y + r - 9]], '#7a5328', 4); c.globalAlpha = 1; }
+      // Raupe
+      c.save(); c.translate(s.x, s.y); c.rotate(s.w); if (s.sinkt) { const q = Math.max(.05, s.sinkt / 1.1); c.globalAlpha = q; c.scale(.5 + q * .5, .5 + q * .5); } Z.kasten(c, -LANG + 3, -BREIT + 6, LANG * 2, BREIT * 2, '#00000038', 10);
+      s.lauf = [s.l, s.r]; for (const [d, v, f] of [[-1, s.l, LI], [1, s.r, RE]]) { const y = d > 0 ? BREIT - 15 : -BREIT; Z.kasten(c, -LANG, y, LANG * 2, 15, '#2a2d35', 6, v ? f : '#14161b', 3); c.strokeStyle = v ? f : '#5a606e'; c.lineWidth = 3; c.beginPath(); const o = ((s.zeit * v * 80) % 11 + 11) % 11; for (let x = -LANG + 5 + o; x < LANG - 3; x += 11) { c.moveTo(x, y + 3); c.lineTo(x, y + 12); } c.stroke(); }
+      Z.kasten(c, -26, -14, 54, 28, '#f3e3b4', 9, '#6b5a34', 3); Z.kasten(c, 24, -11, 9, 22, '#ffd75a', 4); c.restore(); if (!s.sinkt) { const C = Math.cos(s.w), S = Math.sin(s.w); Z.wesen(c, s.x + S * 11 - C * 2, s.y - C * 11 - S * 2, 11, LI, C, S); Z.wesen(c, s.x - S * 11 - C * 2, s.y + C * 11 - S * 2, 11, RE, C, S); }
+      for (const [d, v, f] of [[-1, s.zl, LI], [1, s.zr, RE]]) if (v && !s.sinkt && !s.geschafft) { const C = Math.cos(s.w), S = Math.sin(s.w), u = Math.sign(v), x = s.x - S * 44 * d, y = s.y + C * 44 * d; Z.vieleck(c, [[x + C * 17 * u, y + S * 17 * u], [x - C * 8 * u - S * 10, y - S * 8 * u + C * 10], [x - C * 8 * u + S * 10, y - S * 8 * u - C * 10]], f, '#1d2128', 3); }
+      s.f.male(c); if (s.wort) { const w = s.wort.s.length * 13 + 30, x = klemm(s.x, w / 2 + 8, B - w / 2 - 8), y = s.y > 190 ? s.y - 74 : s.y + 74; Z.kasten(c, x - w / 2, y - 20, w, 40, '#fff', 20, s.geschafft ? FARBE.gelb : LI, 4); Z.text(c, s.wort.s, x, y + 1, 24, '#222'); } c.restore();
+      // Anzeige
+      Z.kasten(c, 0, 0, B, OY - 2, '#1d2128'); Z.kasten(c, 14, 12, 12, 50, LI, 6); Z.text(c, 'Linke Kette', 36, 24, 24, '#fff', 'left'); Z.text(c, s.mensch ? 'W und S' : 'Computer, W oder F drücken zum Mitspielen', 36, 52, 22, LI, 'left'); Z.kasten(c, B - 26, 12, 12, 50, RE, 6); Z.text(c, 'Rechte Kette', B - 36, 24, 24, '#fff', 'right'); Z.text(c, 'du', B - 36, 52, 22, RE, 'right');
+      Z.text(c, `${s.uhr.toFixed(1).replace('.', ',')} s`, 610, 25, 30, s.uhr > b.soll ? '#ff9a7a' : '#fff'); Z.text(c, `Ziel: ${b.soll} s`, 610, 53, 22, FARBE.dim); for (let i = 0; i < 4; i++) Z.kreis(c, 690 + i * 24, 26, 8, i < s.stufe ? FARBE.gelb : i === s.stufe ? '#fff' : '#454d5c');
+      if (s.haltR > .1) { Z.kasten(c, 380, 280, 200, 44, '#1d2128', 12); Z.kasten(c, 386, 286, 188 * Math.min(1, s.haltR / .6), 32, RE, 9); Z.text(c, 'neu', 480, 303, 24, '#fff'); }
+      if (s.uhr < 5 && !s.geschafft) { c.globalAlpha = klemm((5 - s.uhr) * 2, 0, 1); const n = `Strecke ${s.stufe + 1}: ${b.name}`; Z.kasten(c, 130, 508, 700, 82, '#1d2128e6', 14); Z.text(c, n, B / 2, 532, 28, FARBE.gelb); Z.text(c, b.tipp, B / 2, 566, 23, '#fff'); c.globalAlpha = 1; }
+    },
+    demo(s) { if (s.los > .6) return {}; const f = kurs(s); return { y: -klemm(f > .1 ? 1 - f * 2.6 : 1, -1, 1) }; }
+  });
+}
+
+{
   // Zwei an einem Seil: Einer hält sich fest, der andere schwingt, greift, und dann wird gewechselt.
   const F = GRUPPEN.zwei.farbe, FA = ['#ff6b4a', '#35c4b4'], NAME = ['Rot', 'Türkis'], LMAX = 158, LMIN = 62, GREIF = 40, G = 900;
   // hoch: Höhe in Punkten, nebel: Tempo von unten, art: Anteile brüchiger und wandernder Griffe
@@ -2640,12 +3616,12 @@ class Funken { constructor() { this.L = []; } stoss(x, y, f, n = 10, v = 200) { 
   // ── Kacheln ──
   const K = []; const netz = $('#kacheln');
   for (const i of Labor.L.slice().sort((a, b) => Object.keys(GRUPPEN).indexOf(a.gruppe) - Object.keys(GRUPPEN).indexOf(b.gruppe))) {
-    const a = el('a', 'kachel'); a.href = '#' + i.id; a.style.setProperty('--f', GRUPPEN[i.gruppe].farbe); const c = el('canvas'); c.width = 480; c.height = 300; const t = el('div', 'kt'); t.append(el('h3', '', i.titel), el('p', '', i.satz)); a.append(c, t); netz.append(a);
+    const a = el('a', 'kachel'); a.href = '#' + i.id; a.style.setProperty('--f', GRUPPEN[i.gruppe].farbe); const c = el('canvas'); c.width = 480; c.height = 300; const t = el('div', 'kt'); t.append(el('h3', '', i.titel), el('p', '', i.satz)); a.append(c, t); if (i.neu2) a.append(el('span', 'neu', 'Neu')); netz.append(a);
     const k = { i, a, c: c.getContext('2d'), s: null, t: 0, nah: false, an: false }; K.push(k); a.addEventListener('pointerenter', () => k.nah = true); a.addEventListener('pointerleave', () => k.nah = false); a.addEventListener('focus', () => k.nah = true); a.addEventListener('blur', () => k.nah = false);
   }
   const kneu = k => { k.s = k.i.neu(); k.t = 0; const n = 100; for (let q = 0; q < n; q++) kschritt(k); }, kschritt = k => { if (k.s.fertig) { k.aus = (k.aus || 0) + DT; if (k.aus > 1.2) { k.aus = 0; k.s = k.i.neu(); k.t = 0; } return; } const an = Ton.an; Ton.an = false; try { k.i.schritt(k.s, { ...leerE(), ...k.i.demo(k.s, k.t) }, DT); } finally { Ton.an = an; } k.t += DT; }, kmale = k => { k.c.setTransform(.5, 0, 0, .5, 0, 0); k.c.globalAlpha = 1; k.i.male(k.c, k.s, k.t); };
   { const o = new IntersectionObserver(E => { for (const e of E) { const k = K.find(q => q.a === e.target); k.an = e.isIntersecting; if (k.an && !k.s) k.warte = true; } }, { rootMargin: '150px' }); K.forEach(k => o.observe(k.a)); }
-  const F = $('#filter'); for (const [g, d] of [['', { name: 'Alle' }], ...Object.entries(GRUPPEN)]) { const b = el('button', '', d.name); b.type = 'button'; b.style.setProperty('--f', d.farbe || FARBE.hell); b.setAttribute('aria-pressed', g === ''); b.onclick = () => { filter = g; [...F.children].forEach(q => q.setAttribute('aria-pressed', q === b)); K.forEach(k => k.a.hidden = !!g && k.i.gruppe !== g); }; F.append(b); }
+  const F = $('#filter'); for (const [g, d] of [['', { name: 'Alle' }], ...(Labor.L.some(i => i.neu2) ? [['neu', { name: 'Neu' }]] : []), ...Object.entries(GRUPPEN)]) { const b = el('button', '', d.name); b.type = 'button'; b.style.setProperty('--f', d.farbe || FARBE.hell); b.setAttribute('aria-pressed', g === ''); b.onclick = () => { filter = g; [...F.children].forEach(q => q.setAttribute('aria-pressed', q === b)); K.forEach(k => k.a.hidden = !!g && (g === 'neu' ? !k.i.neu2 : k.i.gruppe !== g)); }; F.append(b); }
   $('#zufall').onclick = () => { const L = K.filter(k => !k.a.hidden), neu = L.filter(k => !Merk.d.gespielt[k.i.id]); location.hash = aus(neu.length ? neu : L).i.id; }; $('#zahl').textContent = Labor.L.length;
   // ── Spielansicht ──
   const bild = $('#feld'), c = bild.getContext('2d'), T = new Set(), E = leerE(), alt = {}, finger = new Map(); let kn = null; const knopf = { a: false, b: false };
