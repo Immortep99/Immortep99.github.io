@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gSLS1uDaWMgpqdfOotz2b6tz/OPcHlR/Lmbt109mjGs='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k2gEFgJ2XHc15lWA1grs7GHPI+TbHC9JSSbD5DNg+Do='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#1b2030"><meta name="description" content="Ein Dampfzug, bis zu acht Leute und eine Nacht, die hinter euch die Gleise frisst. Koop-Actionspiel direkt im Browser.">
 <title>Donnerbüchse</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%231b2030'/%3E%3Ccircle cx='32' cy='32' r='24' fill='%238f2722' stroke='%23f2e7ce' stroke-width='4'/%3E%3Cpath d='M22 17h20l5 9-5 9H22l-5-9Zm-4 22h28l5 10H13Z' fill='%23f2e7ce'/%3E%3Ccircle cx='32' cy='26' r='5' fill='%23c79a45'/%3E%3C/svg%3E">
@@ -282,7 +282,7 @@ const TALENTIDS = Object.keys(TALENTE);
 
 // ── Schwierigkeit ── hp und zahl für Gegner, nacht = Tempo der Nacht, beute = Schrott
 const KLASSEN = [
-  { id: 'spazier', name: 'Spazierfahrt', text: 'Zum Kennenlernen.', hp: 1.32, zahl: .97, schaden: 1.32, nacht: 1.14, beute: 1.15 },
+  { id: 'spazier', name: 'Spazierfahrt', text: 'Zum Kennenlernen.', hp: 1.25, zahl: .96, schaden: 1.25, nacht: 1.06, beute: 1.15 },
   { id: 'holz', name: 'Holzklasse', text: 'So ist es gedacht.', hp: 1.5, zahl: 1.02, schaden: 1.45, nacht: 1.17, beute: 1 },
   { id: 'eil', name: 'Eilzug', text: 'Für eingespielte Mannschaften.', hp: 1.75, zahl: 1.15, schaden: 1.7, nacht: 1.24, beute: .95 },
   { id: 'hoelle', name: 'Höllenexpress', text: 'Viel Glück.', hp: 2.1, zahl: 1.3, schaden: 2, nacht: 1.3, beute: .9 }
@@ -1227,7 +1227,7 @@ const { gegnerNeu, gegnerSchritt, gegnerTod, regieNeu, regieSchritt } = (() => {
   function platzt(w, g) { if (g.geplatzt) return; g.geplatzt = 1; g.weg = 1; w.explosion({ x: g.x, y: g.y + .4, z: g.z, r: g.elite ? 4 : 3.1, schaden: g.schaden * wucht(w), team: -1, von: g.nr, wagen: 55 * wucht(w), art: 'fass' }); }
 
   // ───────── Neu, Schritt, Tod ─────────
-  const koepfe = w => { let n = 0; for (const s of w.spieler) n += s.bot ? .6 : 1; return w.spieler.length < 2 ? .7 : Math.max(1, n); }, hpFaktor = w => KLASSEN[w.klasse].hp * (1 + .08 * (w.stufe - 1)) * (1 + .08 * (koepfe(w) - 1));
+  const koepfe = w => { let n = 0; for (const s of w.spieler) n += s.bot ? .6 : .66; return w.spieler.length < 2 ? .7 : Math.max(1, n); }, hpFaktor = w => KLASSEN[w.klasse].hp * (1 + .08 * (w.stufe - 1)) * (1 + .08 * (koepfe(w) - 1));
   function gegnerNeu(w, art, x, z, o = {}) {
     if (!w.regie) regieNeu(w); const d = GEGNER[art], el = o.elite ? 1 : 0, hp = d.hp * hpFaktor(w) * (el ? 2.5 : 1), R = w.regie;
     const g = { nr: 0, art, x, y: o.y ?? (d.art === 'flug' ? 5 : 0), z, vx: 0, vy: 0, vz: 0, blick: x < -5 ? 0 : Math.PI, hp, maxhp: hp, r: d.r * (el ? 1.25 : 1), zustand: d.art === 'flug' ? 'fliegt' : 'rennt', t: 0, ziel: 0, eff: { brand: 0, frost: 0, eis: 0, taub: 0, furcht: 0 }, elite: el, auf: -1, last: 0,
@@ -1618,7 +1618,7 @@ const botSchritt = (() => {
       if (W.brand > .02) neu('loeschen', i, W.x, Z.z, 52 + W.brand * 22 + (i < 2 ? 14 : 0) + r('reparieren') * .4, 1);
       const f = 1 - W.hp / W.maxhp, lokNot = i === 0 && f > .5; if (f > .12) neu('reparieren', i, W.x + FLICK(W)[0], Z.z + FLICK(W)[1], 14 + f * 38 + (i === 0 ? 16 : 0) + (lokNot ? 16 : 0) + (W.kaputt ? 14 : 0) + (F.w.reparatur ? 14 : 0) + r('reparieren') - (boss && f < .6 && !F.w.reparatur ? 15 : 0) - (lokNot ? 0 : Math.min(26, bedroht * 3)), W.kaputt || i === 0 ? 2 : 1);
       // Geschütze: dem Menschen den Vortritt lassen
-      const G = platz(W, 'geschuetz'); if (G && WAGEN[W.art].art === 'geschuetz' && !W.kaputt && (!W.mann || W.mann === s.id)) { const nah = Mensch.some(m => Math.hypot(m.x - W.x, m.z - Z.z) < 3.2 && m.traegt === ''), ein = Mensch.length && !W0.some((q, j) => j !== i && WAGEN[q.art].art === 'geschuetz' && !q.mann && !q.kaputt); const gut = zaehleSicht(w, W, Z, 27); if (!(nah && W.mann !== s.id) && !s.traegt) neu('geschuetz', i, W.x + G.x, Z.z + G.z, Math.min(76, 22 + Math.min(34, gut * 5) + (boss ? 26 + (weite(s) < 10 && Math.abs(boss.z - Z.z) > 5 ? 34 : 0) : 0) + (F.w.geschuetz ? 14 : 0) + (duell ? 16 : 0) - (ein ? 14 : 0) + r('geschuetz') - (W.art === 'raketen' && !(W.muni > 0) ? 25 : 0)), 1); }
+      const G = platz(W, 'geschuetz'); if (G && WAGEN[W.art].art === 'geschuetz' && !W.kaputt && (!W.mann || W.mann === s.id)) { const nah = Mensch.some(m => Math.hypot(m.x - W.x, m.z - Z.z) < 3.2 && m.traegt === ''), ein = Mensch.length && !W0.some((q, j) => j !== i && WAGEN[q.art].art === 'geschuetz' && !q.mann && !q.kaputt); const gut = zaehleSicht(w, W, Z, 27); if (!(nah && W.mann !== s.id) && !s.traegt) neu('geschuetz', i, W.x + G.x, Z.z + G.z, Math.min(76, 22 + Math.min(34, gut * 5) + (boss && Math.hypot(boss.x - W.x, boss.z - Z.z) > 31 ? (gut ? -6 : -20) : boss ? 26 + (weite(s) < 10 && Math.abs(boss.z - Z.z) > 5 ? 34 : 0) : 0) + (F.w.geschuetz ? 14 : 0) + (duell ? 16 : 0) - (ein ? 14 : 0) + r('geschuetz') - (W.art === 'raketen' && !(W.muni > 0) ? 25 : 0)), 1); }
       if (W.art === 'kueche' && W.topf >= 1 && !W.kaputt && s.hp < s.maxhp * .8) { const p = platz(W, 'topf'); neu('topf', i, W.x + p.x, Z.z + p.z, 25 + (1 - s.hp / s.maxhp) * 70, 1); } if (W.art === 'lazarett' && !W.kaputt && s.hp < s.maxhp * .5) neu('ausruhen', i, W.x, Z.z, 30 + (1 - s.hp / s.maxhp) * 45 - (anBord ? 10 : 0), 3);
       if (W.art === 'kuppel' && !W.kaputt && !(W.schild > 25)) neu('kurbel', i, W.x, Z.z + 1.2, 24 + Math.min(20, bedroht * 2), 1); if (W.art === 'kapelle' && !W.kaputt && !W.mann && bedroht > 8 && w.spieler.length > 4) neu('kapelle', i, W.x, Z.z, 26, 1);
     }
@@ -6325,7 +6325,11 @@ const Spiel = {
   leer(c) { const p = this.px; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(p, 0, 0, p, 0, 0); },
   groesse() { const p = Math.min(2, devicePixelRatio || 1), u = this.ctx.canvas, b = Math.round(innerWidth * p), h = Math.round(innerHeight * p); this.px = p; if (u.width !== b || u.height !== h) { u.width = b; u.height = h; } },
   // Güte von selbst senken, wenn es ruckelt
-  messe(dt) { const m = this.mess; if (document.hidden || Stand.d.guete >= 0) return; m.dt = misch(m.dt, dt * 1000, .03); m.t += dt; if (m.t > 6 && m.dt > 27 && GL.guete > 0) { GL.guete--; m.t = 0; m.dt = 16; } },
+  // Zu langsam? Erst Güte senken, dann Auflösung. Gemessen wird echte Zeit je Bild, nicht die gedeckelte Spielzeit.
+  messe() {
+    const m = this.mess, n = performance.now(), e = n - (m.n || n); m.n = n; if (document.hidden || e > 3000) { m.t = 0; return; } m.dt = misch(m.dt, e, e > 60 ? .12 : .03); m.t += e / 1000; if (Stand.d.guete >= 0 && GL.guete <= Stand.d.guete && GL.guete > 0) return;
+    if (m.t < (m.dt > 60 ? 1.5 : 6) || m.dt < 27) return; m.t = 0; if (Stand.d.guete < 0 && GL.guete > 0) { GL.guete--; m.dt = 16; } else if (GL.guete === 0 && GL.aufloesung > .5) { GL.aufloesung = Math.max(.5, GL.aufloesung - .17); m.dt = 16; }
+  },
   los() {
     Stand.lade(); const c = $id('bild'); this.ctx = $id('ueber').getContext('2d'); if (!GL.start(c)) return UI.start(this), UI.zeige('kein3d'); GL.guete = Stand.d.guete >= 0 ? Stand.d.guete : matchMedia('(pointer:coarse)').matches ? 1 : 2; Zugbild.bau(); Figurbild.bau(); Landschaft.bau(); for (const b of BIOMFOLGE) { try { Landschaft.menue(0, b); GL.bild(0); } catch (x) { console.error(x); } } this.wende(); Eingabe.start(c); UI.start(this); UI.zeige('start');
     Post.neu = (a, n, id) => UI.post?.(a, n, id); setInterval(() => Post.tick(), 5000);
