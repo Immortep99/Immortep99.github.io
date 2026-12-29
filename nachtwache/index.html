@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j+FIInV9WAPyOvIee6vOkjkIafq2Pu1xo84vUja6uOI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-suXT5H6X7L9ePNEGKH7N5U2O189hkn/q+XQJ6zV72dY='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Donnerbüchse: Nachtwache</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -24,6 +24,13 @@ button:focus-visible,a.knopf:focus-visible{outline:3px solid #fff;outline-offset
 .karte{width:190px;display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;padding:12px}
 .karte i{font-style:normal;font-size:13px;color:#ffcf7a}
 .karte span{font-weight:400;font-size:13px;color:#cfc4e0}
+.karte em{font-style:normal;font-weight:400;font-size:12px;color:#9fd4ff;margin-top:auto}
+.gold{border-color:#ffd24a;background:#4a3510;box-shadow:0 0 22px #ffd24a66}
+.kombis{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.kombis:empty{display:none}
+.kombi{width:250px;display:flex;flex-direction:column;text-align:center;background:#1c1830;border:2px solid #463a63;border-radius:10px;padding:7px 10px;font-size:13px}
+.kombi b{color:#ffd24a;font-size:16px}.kombi small{color:#cfc4e0}
+.kombi.fertig{border-color:#ffd24a}
 .leise{color:#b8aecb;font-size:14px}
 table{border-collapse:collapse;font-size:14px}th,td{padding:5px 9px;border-bottom:1px solid #463a63;text-align:right;white-space:nowrap}
 td button{padding:2px 8px;font-size:12px;font-family:Consolas,monospace}
@@ -43,6 +50,7 @@ input{font:inherit;color:#fff;background:#181430;border:2px solid #6a5a8c;border
   <p>Der Zug liegt im Wald fest. Haltet durch, bis der Morgen graut.</p>
   <div class="spalte">
    <button type="button" class="gross" data-zu="figur">Spielen</button>
+   <button type="button" data-zu="kombi">Kombinationen</button>
    <button type="button" id="bListe">Scoreboard</button>
    <button type="button" data-zu="optionen">Optionen</button>
    <a class="knopf" href="../playtests/">Zu allen Spielen</a>
@@ -51,12 +59,13 @@ input{font:inherit;color:#fff;background:#181430;border:2px solid #6a5a8c;border
  <div class="inhalt" data-seite="figur" hidden><h2>Wer hält Wache?</h2><div class="reihe" id="wFigur"></div><button type="button" data-zu="haupt">Zurück</button></div>
  <div class="inhalt" data-seite="stufe" hidden><h2>Schwierigkeit</h2><div class="spalte" id="wStufe"></div><button type="button" data-zu="seed">Seed-Code eingeben</button><button type="button" data-zu="figur">Zurück</button></div>
  <div class="inhalt" data-seite="seed" hidden><h2>Seed-Code</h2><p class="leise">Gleicher Code: gleiche Figur, Schwierigkeit und Gegnerfolge.</p><input id="seed" maxlength="14" placeholder="NW-…" aria-label="Seed-Code" autocomplete="off" spellcheck="false"><p class="leise" id="meldung" aria-live="polite"></p><button type="button" class="gross" id="bSeed">Los geht’s</button><button type="button" data-zu="stufe">Zurück</button></div>
+ <div class="inhalt" data-seite="kombi" hidden><h2>Kombinationen</h2><p class="leise">Bring die Waffe auf Stufe 5 und nimm den Partner mit. Beim nächsten Aufstieg wartet die goldene Karte.</p><div class="kombis" id="kListe"></div><button type="button" data-zu="haupt">Zurück</button></div>
  <div class="inhalt" data-seite="liste" hidden><h2>Scoreboard</h2><div class="rolle" id="lTabelle"></div><p class="leise">Gespeichert in diesem Browser.</p><button type="button" data-zu="haupt">Zurück</button></div>
  <div class="inhalt" data-seite="optionen" hidden><h2>Optionen</h2><div class="spalte"><button type="button" id="bTon"></button><button type="button" id="bMusik"></button></div>
   <p class="leise">Laufen: WASD oder Pfeiltasten, am Handy links wischen und halten.<br>Geschossen wird von selbst, Maustaste halten zielt selbst.<br>Leertaste springt, E oder Rechtsklick nutzt die Fähigkeit, P pausiert.</p><button type="button" data-zu="haupt">Zurück</button></div>
 </div>
-<div class="tafel" id="wahl" hidden><div class="inhalt"><h2 id="wTitel"></h2><div class="reihe" id="wKarten"></div></div></div>
-<div class="tafel" id="ende" hidden><div class="inhalt"><h2 id="eTitel"></h2><p id="eText"></p><button type="button" class="gross" id="bWeiter"></button><button type="button" id="bMenue">Zum Menü</button></div></div>
+<div class="tafel" id="wahl" hidden><div class="inhalt"><h2 id="wTitel"></h2><div class="reihe" id="wKarten"></div><button type="button" id="bMischen"></button></div></div>
+<div class="tafel" id="ende" hidden><div class="inhalt"><h2 id="eTitel"></h2><p id="eText"></p><div class="kombis" id="eKombi"></div><button type="button" class="gross" id="bWeiter"></button><button type="button" id="bMenue">Zum Menü</button></div></div>
 <script>
 'use strict';(() => {
 // ───────────────────────── Spieldaten ───────────────────────── nur Zahlen und Texte, keine Logik
@@ -2700,38 +2709,36 @@ function figur(id, x, z) {
 function neu(code) {
   const c = codeLesen(code || '') || { fig: einst.fig, stufe: einst.stufe, nr: neueNr() };
   w = { t: 0, tick: 0, modus: 'fahrt', biom: 'wald', tempo: .01, boss: null, phase: 'fahrt', dunkel: 0, nebel: 0, zuege: [{ nr: 0, z: 0, v: 0, nacht: 160, druck: 0, wagen: [] }], spieler: [], gegner: [], kugeln: [], flaechen: [], dinge: [], ev: [] };
-  lauf = { nr: 0, fig: c.fig, stufe: c.stufe, seed: codeBauen(c.fig, c.stufe, c.nr), wurf: folge(c.nr + 'g'), los: folge(c.nr + 'a'), wieder: code || '', werte: { ...FIGUREN[c.fig].w }, gaben: {}, anbau: {}, karren: [], schild: 0, schildRuhe: 0, duese: 0, frostT: 0, puls: 0, eisfeld: null, bw: folge(c.nr + 'b'), bz: null, bossNr: 0, bossZeit: BOSSTAKT, schlaege: [], halb: 0, waffen: [{ id: FIGUREN[c.fig].waffe, stufe: 1, cd: 0 }], kameraden: [], kristalle: [], xp: 0, level: 1, naechste: 6, offen: 0, siege: 0, budget: 0, elite: 50, kraftCd: 0, spruenge: 0, sprungCd: 0, unverw: 0, gewonnen: false, eingetragen: false, texte: [], knaller: [] };
+  lauf = { nr: 0, fig: c.fig, stufe: c.stufe, seed: codeBauen(c.fig, c.stufe, c.nr), wurf: folge(c.nr + 'g'), los: folge(c.nr + 'a'), wieder: code || '', werte: { ...FIGUREN[c.fig].w }, gaben: {}, anbau: {}, karren: [], schild: 0, schildRuhe: 0, duese: 0, frostT: 0, puls: 0, eisfeld: null, bw: folge(c.nr + 'b'), bz: null, proj: [], ringe: [], mischen: 3, kegel: [], bossNr: 0, bossZeit: BOSSTAKT, schlaege: [], halb: 0, waffen: [{ id: FIGUREN[c.fig].waffe, stufe: 1, cd: 0 }], kameraden: [], kristalle: [], xp: 0, level: 1, naechste: 6, offen: 0, siege: 0, budget: 0, elite: 50, kraftCd: 0, spruenge: 0, sprungCd: 0, unverw: 0, gewonnen: false, eingetragen: false, texte: [], knaller: [] };
   P = figur(c.fig, 0, 1.5); w.spieler.push(P);
   zustand = 'laeuft'; $('menue').hidden = $('ende').hidden = $('wahl').hidden = true; $('tasten').hidden = !matchMedia('(pointer:coarse)').matches;
   $('tKraft').textContent = FIGUREN[c.fig].kraft.name;
   try { Musik.szene('wald', .5); } catch { }
 }
 
-// ── Anbauten ── die Zugwagen der Donnerbüchse, umgebaut für die Wache zu Fuß. Je 3 Stufen
+// ── Anbauten ── die Zugwagen der Donnerbüchse, umgebaut für die Wache zu Fuß. Je 5 Stufen
 const ANBAU = {
-  tesla: { name: 'Tesla-Spule', texte: ['Ein Karren folgt dir und blitzt in 3 Gegner.', 'Die Blitze springen auf 5 Gegner.', 'Die Blitze lähmen kurz.'] },
-  kuppel: { name: 'Schildkuppel', texte: ['Ein Schild fängt 35 Schaden ab und lädt sich auf.', 'Der Schild hält 65.', 'Lädt viel schneller auf.'] },
-  flammen: { name: 'Flammendüsen', texte: ['Feuerstöße nach links und rechts.', 'Mehr Reichweite.', 'Gegner brennen länger.'] },
-  eis: { name: 'Eisfeld', texte: ['Bremst alle Gegner in deiner Nähe.', 'Größerer Umkreis.', 'Friert Gegner immer wieder ein.'] },
-  lazarett: { name: 'Lazarett', texte: ['Heilt dich langsam.', 'Heilt doppelt so schnell.', 'Heilt noch schneller, Herzen heilen mehr.'] },
-  kurbel: { name: 'Kurbelgeschütz', sonst: 'raketen', texte: ['Ein Geschütz folgt dir und feuert selbst.', 'Feuert schneller.', 'Kugeln gehen durch.'] },
-  raketen: { name: 'Raketengeschütz', sonst: 'kurbel', texte: ['Ein Werfer folgt dir: 6 Raketen auf einen Fleck.', '9 Raketen.', 'Lädt doppelt so schnell.'] }
+  tesla: { name: 'Tesla-Spule', texte: ['Ein Karren folgt dir und blitzt in 3 Gegner.', '4 Gegner, härter.', '5 Gegner, und die Blitze lähmen.', '7 Gegner, blitzt öfter.', '10 Gegner, blitzt noch öfter.'] },
+  kuppel: { name: 'Schildkuppel', texte: ['Ein Schild fängt 40 Schaden ab und lädt sich auf.', 'Der Schild hält 70.', 'Hält 100 und lädt schneller.', 'Hält 140.', 'Hält 200. Bricht er, fegt eine Druckwelle alles weg.'] },
+  flammen: { name: 'Flammendüsen', texte: ['Feuerstöße nach links und rechts.', 'Weiter und heißer.', 'Eine dritte Düse nach vorn.', 'Gegner brennen länger.', 'Feuer nach allen vier Seiten.'] },
+  eis: { name: 'Eisfeld', texte: ['Bremst alle Gegner in deiner Nähe.', 'Größerer Umkreis.', 'Friert Gegner immer wieder ein.', 'Das Eis macht jetzt auch Schaden.', 'Riesiges Feld, friert viel öfter.'] },
+  lazarett: { name: 'Lazarett', texte: ['Heilt dich langsam.', 'Heilt schneller.', 'Herzen heilen mehr.', 'Heilt noch schneller.', 'Heilt sehr schnell, +30 % Leben.'] },
+  kurbel: { name: 'Kurbelgeschütz', texte: ['Ein Geschütz folgt dir und feuert selbst.', 'Feuert schneller.', 'Kugeln gehen durch.', 'Noch schneller und härter.', 'Doppelrohr.'] },
+  raketen: { name: 'Raketengeschütz', texte: ['Ein Werfer folgt dir: 6 Raketen auf einen Fleck.', '8 Raketen.', 'Lädt schneller.', '11 Raketen.', '16 Raketen, lädt doppelt so schnell.'] },
+  kanone: { name: 'Kanonengeschütz', texte: ['Eine Kanone folgt dir: schwere Kugeln mit Flächenschaden.', 'Mehr Schaden.', 'Doppelschuss.', 'Größere Explosionen.', 'Dreifachschuss, feuert schneller.'] },
+  kapelle: { name: 'Kapelle', texte: ['+10 % Feuerrate und +8 % Schaden.', 'Noch einmal +10 % und +8 %.', 'Noch einmal +10 % und +8 %.', 'Noch einmal +10 % und +8 %.', 'Noch einmal +10 % und +8 %.'] },
+  lampe: { name: 'Scheinwerfer', texte: ['Ein Lichtkegel kreist um dich und versengt Gegner.', 'Reicht weiter.', 'Ein zweiter Kegel.', 'Viel heller: mehr Schaden.', 'Vier Kegel.'] }
 };
-const KARREN = ['tesla', 'kurbel', 'raketen'];   // diese fahren als eigene Karren hinterher
+const KARREN = ['tesla', 'kurbel', 'raketen', 'kanone'], ANSTUFEN = 5;   // diese fahren als eigene Karren hinterher
 const an = id => lauf.anbau[id] || 0;
 const stark = () => (1 + wert('schaden')) * (1 + lauf.level * .03);
-const schildMax = () => [0, 35, 65, 65][an('kuppel')];
+const schildMax = () => [0, 40, 70, 100, 140, 200][an('kuppel')];
 
-function anbauWahl(pool) {
-  for (const id in ANBAU) {
-    const A = ANBAU[id], s = an(id);
-    if (s >= 3 || A.sonst && an(A.sonst)) continue;
-    pool.push({ g: s ? 1.1 : .8, name: A.name, art: 'Anbau ' + (s + 1) + '/3', text: A.texte[s], tu: () => anbauen(id) });
-  }
-}
 function anbauen(id) {
   lauf.anbau[id] = an(id) + 1;
   if (id === 'kuppel') lauf.schild = schildMax();
+  if (id === 'kapelle') { lauf.werte.rate = wert('rate') + .1; lauf.werte.schaden = wert('schaden') + .08; }
+  if (id === 'lazarett' && an(id) === 5) { const m = Math.round(P.maxhp * 1.3); P.hp += m - P.maxhp; P.maxhp = m; }
   if (KARREN.includes(id) && !lauf.karren.some(k => k.id === id)) lauf.karren.push({ id, x: P.x - 2, z: P.z, cd: 1, salve: 0, salveT: 0, zx: 0, zz: 0, t: 0, o: { zustand: { art: id, stufe: 1, nr: 0, hp: -1, blitz: 0, stoss: 0, dreh: 0, spin: 0, phase: 0, takt: 1, schlag: 0, cd: 0, muni: 6, feuert: false, schild: 0, haengt: 0, an: true, auf: '', gesehen: 0 }, feuert: false, mann: 1, hitze: 0, schaden: 0, blitz: 0, muni: 6, cd: 0, hp: 1, maxhp: 1 }, dreh: 0, feuerT: 0 });
 }
 
@@ -2741,7 +2748,7 @@ function schildFang(n) {
   if (!(lauf.schild > 0)) return n;
   const a = Math.min(lauf.schild, n); lauf.schild -= a;
   melde({ e: 'treffer', g: 0, n: Math.round(a), x: P.x, y: 1.6, z: P.z });
-  if (lauf.schild <= 0) melde({ e: 'kuppel', an: false, zug: 0, i: 0, x: P.x, y: 1, z: P.z });
+  if (lauf.schild <= 0) { melde({ e: 'kuppel', an: false, zug: 0, i: 0, x: P.x, y: 1, z: P.z }); if (an('kuppel') >= 5) welle(P, 9, 150 * stark(), true); }
   return n - a;
 }
 
@@ -2752,76 +2759,96 @@ function anbauSchritt() {
     const dx = vx - k.x, dz = vz - k.z, d = Math.hypot(dx, dz), ab = 2.4;
     if (d > ab) { k.x += dx / d * (d - ab) * Math.min(1, DT * 9); k.z += dz / d * (d - ab) * Math.min(1, DT * 9); }
     vx = k.x; vz = k.z; k.cd -= DT;
-    const s = an(k.id);
+    const s = an(k.id), staerke = stark() * (1 + wert('geschuetz'));
     if (k.id === 'tesla' && k.cd <= 0) {
-      const punkte = [[k.x, 2.1, k.z]], schon = new Set(); let von = { x: k.x, z: k.z }, g = naechster(k.x, k.z, 10);
-      for (let i = 0; g && i < (s > 1 ? 5 : 3); i++) {
+      const punkte = [[k.x, 2.1, k.z]], schon = new Set(); let von = { x: k.x, z: k.z }, g = naechster(k.x, k.z, 11);
+      for (let i = 0; g && i < [0, 3, 4, 5, 7, 10][s]; i++) {
         schon.add(g); punkte.push([g.x, g.y + .7, g.z]);
         if (s > 2 && !g.boss) g.eff.taub = Math.max(g.eff.taub || 0, .6);
-        schade(g, 20 * (1 + .25 * (s - 1)) * stark(), { sx: von.x, sz: von.z }); von = g;
+        schade(g, 22 * (1 + .35 * (s - 1)) * stark(), { sx: von.x, sz: von.z }); von = g;
         let bd = 6; g = null; for (const q of ziele()) { const e = Math.hypot(q.x - von.x, q.z - von.z); if (q.hp > 0 && !schon.has(q) && e < bd) { bd = e; g = q; } }
       }
-      if (punkte.length > 1) { melde({ e: 'blitz', P: punkte }); k.cd = 2.1 / (1 + wert('rate') * .5); k.o.zustand.stoss = 1; } else k.cd = .2;
+      if (punkte.length > 1) { melde({ e: 'blitz', P: punkte }); k.cd = [0, 2.1, 2, 1.9, 1.5, 1.1][s] / (1 + wert('rate') * .5); k.o.zustand.stoss = 1; } else k.cd = .2;
     }
     if (k.id === 'kurbel') {
-      const g = naechster(k.x, k.z, 13);
+      const g = naechster(k.x, k.z, 14);
       k.feuerT -= DT;
       if (g) {
         k.dreh = Math.atan2(g.z - k.z, g.x - k.x);
         if (k.cd <= 0) {
-          k.cd = 1 / ((s > 1 ? 7.5 : 5) * (1 + wert('geschuetz') * .5)); k.feuerT = .2;
-          const a = k.dreh + (zz() - .5) * .08, x = k.x + Math.cos(a), z = k.z + Math.sin(a);
-          w.kugeln.push({ nr: nr(), art: 'gatling', x, y: 1, z, vx: Math.cos(a) * 28, vy: 0, vz: Math.sin(a) * 28, r: .2, team: 0, von: -1, schaden: 9 * stark() * (1 + wert('geschuetz')), rest: .52, dauer: .52, durch: s > 2 ? 2 : 0, stoss: 1, traf: new Set() });
-          melde({ e: 'schuss', id: -2, w: 'gatling', x, y: 1.2, z, bl: a });
+          k.cd = 1 / ([0, 5, 6.5, 8, 10, 11][s] * (1 + wert('geschuetz') * .5)); k.feuerT = .2;
+          for (let i = 0; i < (s > 4 ? 2 : 1); i++) {
+            const a = k.dreh + (zz() - .5) * .08 + (s > 4 ? (i - .5) * .14 : 0), x = k.x + Math.cos(a), z = k.z + Math.sin(a);
+            w.kugeln.push({ nr: nr(), art: 'gatling', x, y: 1, z, vx: Math.cos(a) * 28, vy: 0, vz: Math.sin(a) * 28, r: .2, team: 0, von: -1, schaden: (s > 3 ? 15 : 10) * staerke, rest: .55, dauer: .55, durch: s > 2 ? 3 : 0, stoss: 1, traf: new Set() });
+          }
+          melde({ e: 'schuss', id: -2, w: 'gatling', x: k.x, y: 1.2, z: k.z, bl: k.dreh });
         }
       }
       k.o.feuert = k.feuerT > 0; k.o.hitze = k.o.feuert ? .5 : 0;
     }
     if (k.id === 'raketen') {
-      const max = s > 1 ? 9 : 6;
+      const max = [0, 6, 8, 9, 11, 16][s];
       if (k.salve > 0) {
         k.salveT -= DT;
         if (k.salveT <= 0) {
-          k.salveT = .09; k.salve--;
-          const a = zz() * TAU, q = zz() * 2.2, tx = k.zx + Math.cos(a) * q, tz = k.zz + Math.sin(a) * q, t = .55, bl = Math.atan2(tz - k.z, tx - k.x);
-          w.kugeln.push({ nr: nr(), art: 'rakete', x: k.x, y: 1.5, z: k.z, vx: (tx - k.x) / t, vy: 0, vz: (tz - k.z) / t, r: .25, team: 0, von: -1, schaden: 26 * stark() * (1 + wert('geschuetz')), rest: t, dauer: t, wurf: true, radius: 2.2 * (1 + wert('radius')), traf: new Set() });
+          k.salveT = .07; k.salve--;
+          const a = zz() * TAU, q = zz() * 2.6, tx = k.zx + Math.cos(a) * q, tz = k.zz + Math.sin(a) * q, t = .55, bl = Math.atan2(tz - k.z, tx - k.x);
+          w.kugeln.push({ nr: nr(), art: 'rakete', x: k.x, y: 1.5, z: k.z, vx: (tx - k.x) / t, vy: 0, vz: (tz - k.z) / t, r: .25, team: 0, von: -1, schaden: 30 * (1 + .15 * (s - 1)) * staerke, rest: t, dauer: t, wurf: true, radius: 2.3 * (1 + wert('radius')), traf: new Set() });
           melde({ e: 'schuss', id: -2, w: 'rakete', x: k.x, y: 1.5, z: k.z, bl });
-          if (!k.salve) k.cd = (s > 2 ? 3.2 : 6.5) / (1 + wert('rate') * .5);
+          if (!k.salve) k.cd = [0, 6.5, 6, 4.6, 4.2, 2.4][s] / (1 + wert('rate') * .5);
         }
       } else if (k.cd <= 0) {
-        const g = naechster(k.x, k.z, 15);
+        const g = naechster(k.x, k.z, 16);
         if (g) { k.salve = max; k.zx = g.x; k.zz = g.z; k.dreh = Math.atan2(g.z - k.z, g.x - k.x); } else k.cd = .3;
       }
-      k.o.muni = k.salve > 0 ? k.salve : k.cd < .5 ? max : 0;
+      k.o.muni = k.salve > 0 ? Math.min(9, k.salve) : k.cd < .5 ? Math.min(9, max) : 0;
+    }
+    if (k.id === 'kanone' && k.cd <= 0) {
+      const g = naechster(k.x, k.z, 17);
+      if (!g) { k.cd = .3; continue; }
+      k.dreh = Math.atan2(g.z - k.z, g.x - k.x); k.cd = [0, 3, 2.8, 2.7, 2.6, 2][s] / (1 + wert('rate') * .5); k.o.zustand.stoss = 1;
+      const n = s > 4 ? 3 : s > 2 ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const a = k.dreh + (i - (n - 1) / 2) * .3, e = Math.max(3, Math.hypot(g.x - k.x, g.z - k.z)), t = e / 22;
+        w.kugeln.push({ nr: nr(), art: 'kanone', x: k.x, y: 1.6, z: k.z, vx: Math.cos(a) * 22, vy: 0, vz: Math.sin(a) * 22, r: .4, team: 0, von: -1, schaden: 75 * (1 + .4 * (s - 1)) * staerke, rest: t, dauer: t, wurf: true, radius: (s > 3 ? 4.2 : 3) * (1 + wert('radius')), traf: new Set() });
+      }
+      melde({ e: 'schuss', id: -2, w: 'kanone', x: k.x, y: 1.5, z: k.z, bl: k.dreh });
     }
   }
   const f = an('flammen');
   if (f && (lauf.duese -= DT) <= 0) {
     lauf.duese = .11;
-    const weit = (f > 1 ? 5.2 : 3.8), flug = weit / 13;
-    for (const seite of [-1, 1]) {
+    const weit = 3.4 + f * .7, flug = weit / 13, seiten = f > 4 ? [-1, 1, 0, 2] : f > 2 ? [-1, 1, 0] : [-1, 1];
+    for (const seite of seiten) {
       const a = P.blick + seite * Math.PI / 2 + (zz() - .5) * .35, x = P.x + Math.cos(a) * .6, z = P.z + Math.sin(a) * .6;
-      w.kugeln.push({ nr: nr(), art: 'flamme', x, y: .9, z, vx: Math.cos(a) * 13, vy: 0, vz: Math.sin(a) * 13, r: .35, team: 0, von: -1, schaden: 3.4 * stark(), rest: flug, dauer: flug, durch: 6, stoss: .3, brand: 3, brandT: f > 2 ? 5 : 2.5, traf: new Set() });
+      w.kugeln.push({ nr: nr(), art: 'flamme', x, y: .9, z, vx: Math.cos(a) * 13, vy: 0, vz: Math.sin(a) * 13, r: .35, team: 0, von: -1, schaden: 3.4 * (1 + .3 * (f - 1)) * stark(), rest: flug, dauer: flug, durch: 8, stoss: .3, brand: 3, brandT: f > 3 ? 5 : 2.5, traf: new Set() });
       melde({ e: 'schuss', id: -2, w: 'flamme', x, y: .9, z, bl: a });
     }
   }
   const e = an('eis');
   if (e) {
-    const R = e > 1 ? 5.5 : 4;
-    if (w.tick % 8 === 0) for (const g of w.gegner) if (g.hp > 0 && Math.hypot(g.x - P.x, g.z - P.z) < R + g.r) g.eff.frost = Math.max(g.eff.frost || 0, .4);
-    if (e > 2 && (lauf.frostT -= DT) <= 0) { lauf.frostT = 3.5; for (const g of w.gegner) if (!g.elite && Math.hypot(g.x - P.x, g.z - P.z) < R && zz() < .6) g.eff.eis = 1.3; melde({ e: 'knall', x: P.x, y: .3, z: P.z, r: R * .7, a: 'eis' }); }
+    const R = [0, 4, 5, 5.6, 6.2, 7.5][e];
+    if (w.tick % 8 === 0) for (const g of w.gegner) if (g.hp > 0 && Math.hypot(g.x - P.x, g.z - P.z) < R + g.r) { g.eff.frost = Math.max(g.eff.frost || 0, .4); if (e > 3 && w.tick % 32 === 0) schade(g, 6 * e * stark()); }
+    if (e > 2 && (lauf.frostT -= DT) <= 0) { lauf.frostT = e > 4 ? 2.2 : 3.5; for (const g of w.gegner) if (!g.elite && Math.hypot(g.x - P.x, g.z - P.z) < R && zz() < .65) g.eff.eis = 1.3; melde({ e: 'knall', x: P.x, y: .3, z: P.z, r: R * .7, a: 'eis' }); }
     if (!lauf.eisfeld || !w.flaechen.includes(lauf.eisfeld)) w.flaechen.push(lauf.eisfeld = { nr: nr(), art: 'frost', x: P.x, y: 0, z: P.z, r: R, t: 9, dauer: 9.6, team: 0 });
     Object.assign(lauf.eisfeld, { x: P.x, z: P.z, r: R, t: 9 });
   }
   const l = an('lazarett');
   if (l) {
-    P.hp = Math.min(P.maxhp, P.hp + [0, .7, 1.4, 2.2][l] * DT);
+    P.hp = Math.min(P.maxhp, P.hp + [0, .7, 1.4, 1.8, 2.8, 4.5][l] * DT);
     if ((lauf.puls -= DT) <= 0) { lauf.puls = 2.5; if (P.hp < P.maxhp - 1) lauf.texte.push({ x: P.x, y: 2.4, z: P.z, t: .9, s: '+', f: '#ff8fa8' }); }
+  }
+  const h = an('lampe');
+  if (h) {
+    lauf.licht = (lauf.licht || 0) + DT * 2.1;
+    const n = h > 4 ? 4 : h > 2 ? 2 : 1, weit = 6 + h;
+    lauf.kegel = Array.from({ length: n }, (_, i) => ({ a: lauf.licht + i / n * TAU, weit }));
+    for (const c of lauf.kegel) for (const g of ziele()) if (g.hp > 0 && Math.hypot(g.x - P.x, g.z - P.z) < weit + g.r && Math.abs(winkelDiff(c.a, Math.atan2(g.z - P.z, g.x - P.x))) < .24) trifft(g, 'lampe', .35, (h > 3 ? 26 : 12 + h * 2) * stark(), { brand: h > 3 });
   }
   if (an('kuppel')) {
     const s = an('kuppel'), max = schildMax();
     lauf.schildRuhe += DT;
-    if (lauf.schildRuhe > (s > 2 ? 2.5 : 5) && lauf.schild < max) { lauf.schild = Math.min(max, lauf.schild + (s > 2 ? 14 : 5) * DT); if (lauf.schild >= max) melde({ e: 'kuppel', an: true, zug: 0, i: 0, x: P.x, y: 1, z: P.z }); }
+    if (lauf.schildRuhe > (s > 2 ? 2.8 : 4.5) && lauf.schild < max) { lauf.schild = Math.min(max, lauf.schild + [0, 6, 9, 16, 22, 34][s] * DT); if (lauf.schild >= max) melde({ e: 'kuppel', an: true, zug: 0, i: 0, x: P.x, y: 1, z: P.z }); }
   }
 }
 
@@ -2831,7 +2858,7 @@ function anbauBild(dt, t) {
     mal('N_karren', k.x, 0, k.z);
     // das Gerät aus dem Zug, verkleinert auf den Karren
     const s = .46, o = k.o;
-    Zugbild.geraet(M4.lage(k.x, .55 - MASS.deck * s, k.z, 0, 0, 0, s, s, s, kartM), k.id === 'kurbel' ? 'gatling' : k.id, an(k.id), k.dreh, o);
+    Zugbild.geraet(M4.lage(k.x, .55 - MASS.deck * s, k.z, 0, 0, 0, s, s, s, kartM), k.id === 'kurbel' ? 'gatling' : k.id, Math.min(3, Math.ceil(an(k.id) * .6)), k.dreh, o);
     o.zustand.stoss = Math.max(0, o.zustand.stoss - dt * 4);
   }
   if (an('kuppel') && lauf.schild > .5) {
@@ -2839,14 +2866,172 @@ function anbauBild(dt, t) {
     GL.glas('schild', M4.lage(P.x, .05, P.z, 0, 0, 0, 1.5, 2.4, 1.5, kartM), .5, .56, 1, .1 + h * .16, 2);
     GL.licht(P.x, 1.4, P.z, .3, .35, .8, 3);
   }
+  if (an('lampe')) for (const c of lauf.kegel || []) GL.strahler(P.x, 2.2, P.z, Math.cos(c.a), -.2, Math.sin(c.a), c.weit, .26, 1.3, 1.15, .7, 1.4);
   if (an('flammen')) for (const seite of [-1, 1]) { const a = P.blick + seite * Math.PI / 2; GL.licht(P.x + Math.cos(a) * 2, .8, P.z + Math.sin(a) * 2, .9, .45, .1, 3.5); }
   if (an('lazarett')) mal('N_herz', P.x - .8, 2.3 + Math.sin(t * 2.2) * .08, P.z, t * .9, .55 + an('lazarett') * .08);
+  if (an('kapelle') && zz() < dt * 3) GL.teil('stern', P.x + (zz() - .5) * 2, 2, P.z, (zz() - .5), 1.4, 0, .9, .28, .06, 1, .8, .35, 1);
 }
+
+// ── Eigene Waffenarten der Nachtwache ── sie zielen nicht (nur) aufs Nächste: Wirbel, Bumerang, Zufall, Pfützen, Aura, Himmel, Welle, Rollen
+Object.assign(WAFFEN, {
+  wirbel: { name: 'Kohlenwirbel', art: 'eigen', schaden: 17, rate: 1, weite: 3, text: 'Glühende Kohlen kreisen um dich herum.' },
+  bumerang: { name: 'Heizerschaufel', art: 'eigen', schaden: 34, rate: .7, weite: 10, text: 'Fliegt hinaus und kommt zurück. Geht durch alles.' },
+  feuerwerk: { name: 'Feuerwerk', art: 'eigen', schaden: 24, rate: .8, weite: 12, text: 'Raketen zischen in zufällige Richtungen und knallen.' },
+  oel: { name: 'Ölflaschen', art: 'eigen', schaden: 34, rate: .34, weite: 8, text: 'Werfen brennende Pfützen irgendwo in deine Nähe.' },
+  dampf: { name: 'Heißdampf', art: 'eigen', schaden: 9, rate: 2.4, weite: 3, text: 'Eine Wolke um dich verbrüht alles, was zu nah kommt.' },
+  glocke: { name: 'Gewitterglocke', art: 'eigen', schaden: 46, rate: .55, weite: 14, text: 'Blitze schlagen von oben in zufällige Gegner ein.' },
+  pfeife: { name: 'Dampfpfeife', art: 'eigen', schaden: 30, rate: .36, weite: 7, text: 'Eine Druckwelle läuft ringsum und stößt alles zurück.' },
+  reifen: { name: 'Radreifen', art: 'eigen', schaden: 26, rate: .4, weite: 12, text: 'Rollen in zufällige Richtungen und prallen am Bildrand ab.' }
+});
+const ALLEWAFFEN = Object.keys(WAFFEN), PLAETZE = 6;
+
+// ── Kombinationen ── Waffe auf Stufe 5 plus Partner (g: Talent oder Ausrüstung, a: Anbau) ergibt die Kombi-Waffe
+const KOMBI = {
+  revolver: { g: 'schwachstelle', name: 'Sechserregen', text: 'Schießt zusätzlich im Kreis.', rund: 12 },
+  donner: { g: 'sprengsatz', name: 'Donnerkeil', text: 'Doppelt so viele Kugeln, jede explodiert.', mehr: 7, radius: 1.5 },
+  nagler: { g: 'finger', name: 'Nietensturm', text: 'Nagelt in vier Richtungen zugleich.', rund: 4, durch: 3 },
+  repetier: { g: 'weitblick', name: 'Gleiskanone', text: 'Drei Geschosse, die durch alles gehen.', mehr: 2, durch: 99 },
+  kessel: { g: 'pulver', name: 'Kesselgewitter', text: 'Vier große Granaten auf einmal.', mehr: 3, radius: 3.6 },
+  armbrust: { g: 'stahlkern', name: 'Bolzenhagel', text: 'Fünf Sprengbolzen im Fächer.', mehr: 4, radius: 3 },
+  zange: { g: 'lederschurz', name: 'Weichenhebel', text: 'Schlägt rundum, weit, und heilt dich.', rundum: 1, heil: 1 },
+  krallen: { g: 'blutegel', name: 'Raubtierkreis', text: 'Kratzt rundum und heilt dich.', rundum: 1, heil: 1 },
+  flamme: { g: 'zunder', name: 'Höllenkessel', text: 'Flammen nach allen Seiten.', rund: 7 },
+  saege: { g: 'sohlen', name: 'Kreissägensturm', text: 'Sägeblätter in alle Richtungen.', rund: 8 },
+  frost: { g: 'rauhreif', name: 'Eiszeit', text: 'Ein Ring aus Eis friert alles ein.', rund: 14, eis: 1 },
+  harpune: { g: 'magnet', name: 'Ankerwinde', text: 'Fünf Harpunen reißen alles heran und explodieren.', mehr: 4, radius: 2.4 },
+  blitz: { a: 'tesla', name: 'Gewitterkrone', text: 'Springt auf 14 Gegner und lähmt sie.', ketten: 11, taub: .7 },
+  strahl: { a: 'lampe', name: 'Morgenrot', text: 'Vier Lichtstrahlen drehen sich um dich.', strahlen: 4 },
+  wirbel: { g: 'dornen', name: 'Höllenrad', text: 'Doppelt so viele Kohlen, weiter draußen, hören nie auf.' },
+  bumerang: { g: 'taschenuhr', name: 'Ewige Schaufel', text: 'Sechs riesige Schaufeln nach allen Seiten.' },
+  feuerwerk: { g: 'kettenknall', name: 'Jahrmarkt', text: 'Eine ganze Salve, größere Knalle.' },
+  oel: { a: 'flammen', name: 'Teermeer', text: 'Viele große Pfützen, die lange brennen.' },
+  dampf: { a: 'kuppel', name: 'Überdruck', text: 'Riesige Wolke, die heilt.' },
+  glocke: { a: 'kapelle', name: 'Sturmgeläut', text: 'Blitzhagel mit Explosionen.' },
+  pfeife: { g: 'landung', name: 'Nebelhorn', text: 'Drei Wellen hintereinander, die lähmen.' },
+  reifen: { a: 'eis', name: 'Frostrad', text: 'Acht Räder, die alles einfrieren.' }
+};
+const partnerName = K => K.a ? ANBAU[K.a].name : TALENTE[K.g]?.name || EIGEN[K.g].name;
+const partnerDa = K => (K.a ? an(K.a) : hat(K.g)) > 0;
+const waffenName = q => q.k ? KOMBI[q.id].name : WAFFEN[q.id].name;
+
+// ein Treffer je Gegner und Waffe erst wieder nach einer Pause
+function trifft(g, key, pause, schaden, o) { g.hits ||= {}; if (g.hits[key] > w.t) return false; g.hits[key] = w.t + pause; schade(g, schaden, o); return true; }
+const zufallsGegner = max => { const L = ziele().filter(g => g.hp > 0 && Math.hypot(g.x - P.x, g.z - P.z) < max); return L.length ? L[zz() * L.length | 0] : null; };
+
+const EIGENART = {
+  wirbel(s, q, d, st) {
+    q.t = (q.t || 0) + DT; q.a = (q.a || 0) + DT * (q.k ? 4.2 : 3.2);
+    const an_ = q.k || q.t % 5 < 3.4, n = q.k ? 12 : 1 + st, R = (q.k ? 3.8 : 2.5) * (1 + wert('radius') * .5);
+    q.teile = an_ ? Array.from({ length: n }, (_, i) => { const a = q.a + i / n * TAU, rr = q.k && i % 2 ? R * .6 : R; return { x: s.x + Math.cos(a) * rr, z: s.z + Math.sin(a) * rr }; }) : [];
+    for (const t of q.teile) for (const g of ziele()) if (g.hp > 0 && Math.abs(g.x - t.x) < g.r + .7 && Math.abs(g.z - t.z) < g.r + .7) trifft(g, 'wirbel', .4, d, { sx: s.x, sz: s.z, stoss: 4, brand: q.k });
+  },
+  bumerang(s, q, d, st) {
+    if (q.cd > 0) return;
+    q.cd = 1 / (WAFFEN.bumerang.rate * (1 + wert('rate')));
+    const n = q.k ? 6 : 1 + (st >= 3) + (st >= 5), g = naechster(s.x, s.z, 12), a0 = g ? Math.atan2(g.z - s.z, g.x - s.x) : s.blick;
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; lauf.proj.push({ art: 'bumerang', s, x: s.x, z: s.z, vx: Math.cos(a) * 19, vz: Math.sin(a) * 19, t: 0, d, gr: (q.k ? 1.9 : 1) * (1 + wert('radius') * .5), key: 'b' + nr() }); }
+  },
+  reifen(s, q, d, st) {
+    if (q.cd > 0) return;
+    q.cd = 1 / (WAFFEN.reifen.rate * (1 + wert('rate')));
+    const n = q.k ? 8 : 1 + Math.floor(st / 2);
+    for (let i = 0; i < n; i++) { const a = zz() * TAU; lauf.proj.push({ art: 'reifen', s, x: s.x, z: s.z, vx: Math.cos(a) * 12, vz: Math.sin(a) * 12, t: 0, d, gr: q.k ? 1.5 : 1, frost: q.k, key: 'r' + nr() }); }
+  },
+  feuerwerk(s, q, d, st) {
+    if (q.cd > 0) return;
+    q.cd = 1 / (WAFFEN.feuerwerk.rate * (1 + wert('rate')));
+    const n = q.k ? 11 : 1 + st;
+    for (let i = 0; i < n; i++) { const a = zz() * TAU, v = 13 + zz() * 6, t = .35 + zz() * .4; w.kugeln.push({ nr: nr(), art: 'rakete', x: s.x, y: 1.2, z: s.z, vx: Math.cos(a) * v, vy: 0, vz: Math.sin(a) * v, r: .3, team: 0, von: -1, schaden: d, rest: t, dauer: t, knallt: true, radius: (q.k ? 2.6 : 1.8) * (1 + wert('radius')), traf: new Set() }); }
+    melde({ e: 'schuss', id: -2, w: 'rakete', x: s.x, y: 1.4, z: s.z, bl: zz() * TAU });
+  },
+  oel(s, q, d, st) {
+    if (q.cd > 0) return;
+    q.cd = 1 / (WAFFEN.oel.rate * (1 + wert('rate')));
+    const n = q.k ? 6 : 1 + Math.floor(st / 2), dauer = q.k ? 6 : 3 + st * .3;
+    for (let i = 0; i < n; i++) {
+      const g = i % 2 ? null : zufallsGegner(9), a = zz() * TAU, e = 2 + zz() * 6, x = g ? g.x : s.x + Math.cos(a) * e, z = g ? g.z : s.z + Math.sin(a) * e, r = (q.k ? 2.8 : 1.6 + st * .12) * (1 + wert('radius'));
+      w.flaechen.push({ nr: nr(), art: 'brand', x, y: 0, z, r, t: dauer, dauer, team: 0, dps: d });
+      melde({ e: 'knall', x, y: .3, z, r: 1.2, a: 'glut' });
+    }
+  },
+  dampf(s, q, d, st) {
+    const R = (q.k ? 6 : 2.4 + st * .3) * (1 + wert('radius'));
+    q.aura = R;
+    if (q.cd > 0) return;
+    q.cd = .42 / (1 + wert('rate'));
+    let n = 0;
+    for (const g of ziele()) if (g.hp > 0 && Math.hypot(g.x - s.x, g.z - s.z) < R + g.r) { schade(g, d, { sx: s.x, sz: s.z, stoss: 3 }); n++; }
+    if (q.k && n) P.hp = Math.min(P.maxhp, P.hp + Math.min(2, n * .12));
+  },
+  glocke(s, q, d, st) {
+    if (q.cd > 0) return;
+    q.cd = 1 / (WAFFEN.glocke.rate * (1 + wert('rate')));
+    const n = q.k ? 10 : 1 + st;
+    for (let i = 0; i < n; i++) {
+      const g = zufallsGegner(14); if (!g) break;
+      melde({ e: 'blitz', P: [[g.x + (zz() - .5), 11, g.z - 2], [g.x + (zz() - .5) * .6, 5, g.z - .7], [g.x, g.y + .5, g.z]] });
+      if (q.k && i % 3 === 0) knall(g.x, g.z, 2.2 * (1 + wert('radius')), d); else schade(g, d);
+    }
+  },
+  pfeife(s, q, d, st) {
+    if (q.wellen > 0 && (q.wt -= DT) <= 0) { q.wellen--; q.wt = .35; welle(s, (q.k ? 11 : 5.5 + st * .7) * (1 + wert('radius')), d, q.k); }
+    if (q.cd > 0) return;
+    q.cd = 1 / (WAFFEN.pfeife.rate * (1 + wert('rate'))); q.wellen = q.k ? 3 : 1; q.wt = 0;
+  }
+};
+function welle(s, R, d, lahm) {
+  for (const g of ziele()) if (g.hp > 0 && Math.hypot(g.x - s.x, g.z - s.z) < R + g.r) { if (lahm && !g.boss) g.eff.taub = 1.2; schade(g, d, { sx: s.x, sz: s.z, stoss: 40 }); }
+  lauf.ringe.push({ x: s.x, z: s.z, r: R, t: .4 });
+  melde({ e: 'knall', x: s.x, y: .3, z: s.z, r: 2, a: 'dampf' });
+}
+// alles, was fliegt und zurückkommt oder abprallt
+function projSchritt() {
+  for (const p of lauf.proj) {
+    p.t += DT;
+    if (p.art === 'bumerang') {
+      const zurueck = p.t > .55;
+      if (zurueck) { const dx = p.s.x - p.x, dz = p.s.z - p.z, d = Math.hypot(dx, dz) || 1; p.vx += dx / d * 70 * DT; p.vz += dz / d * 70 * DT; const v = Math.hypot(p.vx, p.vz); if (v > 22) { p.vx *= 22 / v; p.vz *= 22 / v; } if (d < 1.2 || p.t > 3) p.weg = true; }
+      else { p.vx *= 1 - DT * 1.6; p.vz *= 1 - DT * 1.6; }
+    } else {
+      if (Math.abs(p.x - P.x) > 14) p.vx = -Math.sign(p.x - P.x) * Math.abs(p.vx);
+      if (Math.abs(p.z - P.z) > 9) p.vz = -Math.sign(p.z - P.z) * Math.abs(p.vz);
+      if (p.t > 4.5) p.weg = true;
+    }
+    p.x += p.vx * DT; p.z += p.vz * DT;
+    const r = .8 * p.gr;
+    for (const g of ziele()) if (g.hp > 0 && Math.abs(g.x - p.x) < g.r + r && Math.abs(g.z - p.z) < g.r + r && trifft(g, p.key, .5, p.d, { sx: p.x - p.vx, sz: p.z - p.vz, stoss: 5 }) && p.frost && !g.boss) g.eff.eis = .8;
+  }
+  lauf.proj = lauf.proj.filter(p => !p.weg);
+  for (const r of lauf.ringe) r.t -= DT;
+  lauf.ringe = lauf.ringe.filter(r => r.t > 0);
+}
+
+const wm = M4.neu();
+function waffenBild(t, dt) {
+  for (const q of lauf.waffen) {
+    if (q.id === 'wirbel') for (const c of q.teile || []) { GL.male('N_kohle', M4.lage(c.x, .9, c.z, t * 5, t * 7, 0, q.k ? 1.4 : 1, q.k ? 1.4 : 1, q.k ? 1.4 : 1, wm)); if (zz() < dt * 14) GL.teil('glut', c.x, .9, c.z, 0, .8, 0, .35, .25, .04, 1, .55, .15, 1); }
+    if (q.id === 'dampf' && q.aura) { GL.fleck(P.x, P.z, q.aura, 'licht', q.k ? .3 : .22, 0, .04, [.75, .9, 1]); for (let n = dt * q.aura * 9 + zz() | 0; n > 0; n--) { const a = zz() * TAU, r = Math.sqrt(zz()) * q.aura; GL.teil('rauch', P.x + Math.cos(a) * r, .3, P.z + Math.sin(a) * r, 0, 1, 0, .7, .35, 1.1, .92, .94, 1, .22); } }
+  }
+  for (const p of lauf.proj) {
+    if (p.art === 'bumerang') mal('N_schaufel', p.x, 1, p.z, p.t * 18, p.gr);
+    else GL.male('N_reifen', M4.lage(p.x, .75 * p.gr, p.z, 0, -Math.atan2(p.vz, p.vx), -p.t * 14, p.gr, p.gr, p.gr, wm));
+    if (p.frost && zz() < dt * 20) GL.teil('schnee', p.x, .5, p.z, 0, .5, 0, .5, .14, .03, .7, .9, 1, 1);
+  }
+  for (const r of lauf.ringe) { const u = 1 - r.t / .4; GL.fleck(r.x, r.z, r.r * (.2 + .8 * u), 'licht', .55 * (1 - u), 0, .05, [1, .92, .75]); if (r.t > .38) GL.teil('ring', r.x, .5, r.z, 0, 0, 0, .4, 1, r.r * 2, 1, .95, .8, .9); }
+}
+function waffenNetze(bau) {
+  bau('N_kohle', F => { F.knolle(.34, 7, { farbe: '#3a2018', leucht: .15 }); F.knolle(.24, 3, { x: .1, y: .1, farbe: '#ff8a2a', leucht: 1 }); });
+  bau('N_schaufel', F => { F.kasten(1.1, .1, .12, { x: -.25, farbe: '#a9713c' }); F.kasten(.6, .08, .6, { x: .55, farbe: '#c3c8d2', metall: .7, glanz: .7, leucht: .15, fase: .03 }); F.kasten(.08, .12, .42, { x: -.8, farbe: '#a9713c' }); });
+  bau('N_reifen', F => { F.ring(.68, .14, 18, 6, { rx: Math.PI / 2, farbe: '#d3d7df', metall: .8, glanz: .7, leucht: .2 }); for (let i = 0; i < 4; i++) F.kasten(1.2, .08, .08, { rz: i * Math.PI / 4, farbe: '#c8372c', leucht: .2 }); });
+}
+// Zugtexte passen nicht zur Wache zu Fuß
+WAFFEN.zange.text = 'Schlägt alles vor dir weg. Kein Nachladen.';
+WAFFEN.harpune.text = 'Zieht Gegner zu dir heran.';
 
 // ── Bosse ── die fünf aus der Donnerbüchse, ohne Zug. Jeder Angriff wird angesagt (roter Kreis) und lässt sich ausweichen oder überspringen.
 // Aussehen: Figurbild zeichnet w.boss. Zufall der Angriffe: lauf.bw, damit die Gegnerfolge aus dem Seed unberührt bleibt.
 const BOSSFOLGE = ['keiler', 'bande', 'schwinge', 'moor', 'nachtlok'], BOSSTAKT = 150;
-const BOSSLEBEN = { keiler: 6500, bande: 12000, schwinge: 18000, moor: 48000, nachtlok: 50000 };
+const BOSSLEBEN = { keiler: 6000, bande: 10000, schwinge: 26000, moor: 65000, nachtlok: 75000 };
 const BOSSFORM = { keiler: { r: 2, l: 0 }, bande: { r: 1.9, l: 14 }, schwinge: { r: 2.2, l: 0 }, moor: { r: 2.2, l: 0 }, nachtlok: { r: 1.9, l: 5 } };
 
 const br = () => lauf.bw(), von = (a, b) => a + br() * (b - a), aus = L => L[br() * L.length | 0];
@@ -3191,31 +3376,36 @@ function naechster(x, z, max) { let b = null, bd = max; for (const g of ziele())
 // ── Waffen ── gleiche Werte wie in der Donnerbüchse, ohne Nachladen. Gegen Massen brauchen manche einen anderen Takt
 const TAKTUNG = { nagler: .75, repetier: 1.6, zange: 1.2 };
 function feuere(s, waffe, winkel, ziel, haupt) {
-  const W = WAFFEN[waffe.id], schaden = W.schaden * (1 + .35 * (waffe.stufe - 1)) * (1 + wert('schaden')), weite = W.weite * (1 + wert('reichweite')) * (W.art === 'nah' ? 1.6 : 1), meister = waffe.stufe >= WSTUFEN ? 1 : 0;
+  const W = WAFFEN[waffe.id], K = waffe.k ? KOMBI[waffe.id] : null, schaden = W.schaden * (1 + .35 * (waffe.stufe - 1)) * (1 + wert('schaden')) * (K ? 1.8 : 1), weite = W.weite * (1 + wert('reichweite')) * (W.art === 'nah' ? 1.6 : 1), meister = waffe.stufe >= WSTUFEN ? 1 : 0;
   const x = s.x + Math.cos(winkel) * .7, z = s.z + Math.sin(winkel) * .7, y = 1, id = haupt ? s.id : -1;
   if (W.art === 'nah') {
     melde({ e: 'nah', id, w: waffe.id, x: s.x, y, z: s.z, bl: winkel });
-    const bogen = (W.winkel || 1.8) * (1.4 + meister);
-    for (const g of ziele()) if (g.hp > 0 && Math.hypot(g.x - s.x, g.z - s.z) < weite + g.r && Math.abs(winkelDiff(winkel, Math.atan2(g.z - s.z, g.x - s.x))) < bogen / 2) schade(g, schaden, { sx: s.x, sz: s.z, stoss: W.stoss });
+    const bogen = K?.rundum ? 7 : (W.winkel || 1.8) * (1.4 + meister), R = K ? weite * 1.6 : weite;
+    for (const g of ziele()) if (g.hp > 0 && Math.hypot(g.x - s.x, g.z - s.z) < R + g.r && Math.abs(winkelDiff(winkel, Math.atan2(g.z - s.z, g.x - s.x))) < bogen / 2) { schade(g, schaden, { sx: s.x, sz: s.z, stoss: W.stoss }); if (K?.heil) P.hp = Math.min(P.maxhp, P.hp + .6); }
+    if (K) lauf.ringe.push({ x: s.x, z: s.z, r: R, t: .2 });
     return;
   }
   if (W.art === 'blitz') {
     const P_ = [[x, y, z]], schon = new Set(); let von = { x: s.x, z: s.z }, g = ziel;
-    for (let i = 0; g && i < (W.ketten || 1) + meister * 2; i++) { schon.add(g); P_.push([g.x, g.y + .7, g.z]); schade(g, schaden, { sx: von.x, sz: von.z }); von = g; let bd = 6; g = null; for (const q of ziele()) { const d = Math.hypot(q.x - von.x, q.z - von.z); if (q.hp > 0 && !schon.has(q) && d < bd) { bd = d; g = q; } } }
+    for (let i = 0; g && i < (W.ketten || 1) + meister * 2 + (K?.ketten || 0); i++) { schon.add(g); P_.push([g.x, g.y + .7, g.z]); if (K?.taub && !g.boss) g.eff.taub = K.taub; schade(g, schaden, { sx: von.x, sz: von.z }); von = g; let bd = 6; g = null; for (const q of ziele()) { const d = Math.hypot(q.x - von.x, q.z - von.z); if (q.hp > 0 && !schon.has(q) && d < bd) { bd = d; g = q; } } }
     if (P_.length > 1) melde({ e: 'blitz', P: P_ });
     return;
   }
   if (W.art === 'strahl') {
-    melde({ e: 'strahl', id, x, y, z, bl: winkel, l: weite });
-    const dx = Math.cos(winkel), dz = Math.sin(winkel);
-    for (const g of ziele()) { const rx = g.x - s.x, rz = g.z - s.z, l = rx * dx + rz * dz; if (g.hp > 0 && l > 0 && l < weite && Math.abs(rx * dz - rz * dx) < g.r + .25 + meister * .4) schade(g, schaden); }
+    const n = K?.strahlen || 1;
+    for (let i = 0; i < n; i++) {
+      const a = n > 1 ? w.t * 1.7 + i / n * TAU : winkel, dx = Math.cos(a), dz = Math.sin(a);
+      melde({ e: 'strahl', id: n > 1 ? -3 - i : id, x, y, z, bl: a, l: weite });
+      for (const g of ziele()) { const rx = g.x - s.x, rz = g.z - s.z, l = rx * dx + rz * dz; if (g.hp > 0 && l > 0 && l < weite && Math.abs(rx * dz - rz * dx) < g.r + .25 + meister * .4) schade(g, schaden); }
+    }
     return;
   }
-  const zahl = (W.kugeln || 1) + meister, tempo = W.tempo || 20;
-  for (let i = 0; i < zahl; i++) {
-    const a = winkel + (zahl > 1 ? (i / (zahl - 1) - .5) * Math.max(W.streu || 0, .18) : (zz() - .5) * (W.streu || 0));
+  const zahl = (W.kugeln || 1) + meister + (K?.mehr || 0), tempo = W.tempo || 20, rund = K?.rund || 0;
+  const radius = Math.max(W.radius || 0, K?.radius || 0);
+  for (let i = 0; i < zahl + rund; i++) {
+    const a = i >= zahl ? winkel + (i - zahl + .5) / rund * TAU : winkel + (zahl > 1 ? (i / (zahl - 1) - .5) * Math.max(W.streu || 0, .18 + (K ? zahl * .04 : 0)) : (zz() - .5) * (W.streu || 0));
     const flug = W.art === 'wurf' ? Math.min(weite, ziel ? Math.hypot(ziel.x - x, ziel.z - z) : weite) / tempo : weite / tempo;
-    w.kugeln.push({ nr: nr(), art: waffe.id, x, y, z, vx: Math.cos(a) * tempo, vy: 0, vz: Math.sin(a) * tempo, r: .18, team: 0, von: id, schaden, rest: flug, dauer: flug, wurf: W.art === 'wurf', radius: W.radius ? W.radius * (1 + wert('radius')) : 0, durch: W.art === 'flamme' ? 6 : (W.durch || 0) + wert('durch'), stoss: W.stoss, brand: W.brand, frost: W.frost, traf: new Set() });
+    w.kugeln.push({ nr: nr(), art: waffe.id, x, y, z, vx: Math.cos(a) * tempo, vy: 0, vz: Math.sin(a) * tempo, r: .18, team: 0, von: id, schaden, rest: flug, dauer: flug, wurf: W.art === 'wurf', radius: radius * (1 + wert('radius')), durch: (W.art === 'flamme' ? 6 : (W.durch || 0) + wert('durch')) + (K?.durch || 0), stoss: W.stoss, brand: W.brand, frost: W.frost, eis: K?.eis, traf: new Set() });
   }
   melde({ e: 'schuss', id, w: waffe.id, x, y, z, bl: winkel });
 }
@@ -3223,13 +3413,14 @@ function bewaffnet(s, liste, winkelFest) {
   let haupt = true;
   for (const q of liste) {
     q.cd -= DT;
-    const W = WAFFEN[q.id], weite = W.weite * (1 + wert('reichweite')) * (W.art === 'nah' ? 1.6 : 1);
-    if (q.cd <= 0) {
+    const W = WAFFEN[q.id], weite = W.weite * (1 + wert('reichweite')) * (W.art === 'nah' ? 1.6 : 1) * (q.k && W.art === 'nah' ? 1.6 : 1);
+    if (W.art === 'eigen') EIGENART[q.id](s, q, W.schaden * (1 + .35 * (q.stufe - 1)) * (1 + wert('schaden')) * (q.k ? 1.8 : 1), q.stufe);
+    else if (q.cd <= 0) {
       const g = naechster(s.x, s.z, weite), fest = haupt && winkelFest !== null;
       if (g || fest) {
         const a = fest ? winkelFest : Math.atan2(g.z - s.z, g.x - s.x);
         feuere(s, q, a, g, haupt);
-        q.cd = 1 / (W.rate * (1 + wert('rate')) * (TAKTUNG[q.id] || 1));
+        q.cd = 1 / (W.rate * (1 + wert('rate')) * (TAKTUNG[q.id] || 1) * (q.k ? 1.35 : 1));
         if (haupt) { s.blick = a; s.feuert = true; lauf.feuerT = .15; }
       }
     }
@@ -3261,15 +3452,24 @@ function sprung() {
 
 // ── Stufenaufstieg ──
 function auswahl() {
-  const pool = [];
+  const pool = [], kombi = [];
   const haben = new Set(lauf.waffen.map(q => q.id));
-  for (const q of lauf.waffen) if (q.stufe < WSTUFEN) pool.push({ g: 3, name: WAFFEN[q.id].name, art: 'Waffe Stufe ' + (q.stufe + 1), text: q.stufe + 1 === WSTUFEN ? 'Meisterstück: +35 % Schaden und eine Kugel oder mehr Wirkung.' : '+35 % Schaden.', tu: () => q.stufe++ });
-  if (lauf.waffen.length < 4) for (const id of WAFFENIDS) if (!haben.has(id)) pool.push({ g: .55, name: WAFFEN[id].name, art: 'Neue Waffe', text: WAFFEN[id].text, tu: () => lauf.waffen.push({ id, stufe: 1, cd: 0 }) });
-  for (const id of GAB) { const T = TALENTE[id]; if (hat(id) < T.max) pool.push({ g: T.selten ? .5 : 1, name: T.name, art: 'Talent ' + (hat(id) + 1) + '/' + T.max, text: GABTEXT[id] || T.text, tu: () => gabe(id) }); }
-  for (const id in EIGEN) if (hat(id) < EIGEN[id].max && (id !== 'kamerad' || lauf.level >= 4)) pool.push({ g: id === 'kamerad' ? 2 : 1, name: EIGEN[id].name, art: id === 'kamerad' ? 'Mannschaft' : 'Ausrüstung', text: EIGEN[id].text, tu: () => gabe(id) });
-  anbauWahl(pool);
-  const aus = [];
-  while (aus.length < 3 && pool.length) { let s = pool.reduce((a, q) => a + q.g, 0) * lauf.los(); const i = pool.findIndex(q => (s -= q.g) <= 0); aus.push(...pool.splice(Math.max(0, i), 1)); }
+  // Partner, die einer eigenen Waffe noch fehlen, kommen öfter
+  const fehlt = (art, id) => lauf.waffen.filter(q => !q.k && KOMBI[q.id][art] === id);
+  const hinweis = q => { const K = KOMBI[q]; return 'Kombi: ' + WAFFEN[q].name + ' 5 + ' + partnerName(K) + ' = ' + K.name; };
+  const fuer = (art, id) => fehlt(art, id).map(q => hinweis(q.id)).join(' · ');
+  for (const q of lauf.waffen) {
+    const K = KOMBI[q.id];
+    if (!q.k && q.stufe >= WSTUFEN && partnerDa(K)) kombi.push({ name: K.name, art: 'KOMBI aus ' + WAFFEN[q.id].name, text: K.text + ' Viel mehr Schaden.', gold: 1, tu: () => q.k = true });
+    if (q.stufe < WSTUFEN) pool.push({ g: 2.4, name: WAFFEN[q.id].name, art: 'Waffe Stufe ' + (q.stufe + 1), text: q.stufe + 1 === WSTUFEN ? 'Meisterstück: +35 % Schaden und mehr Wirkung.' : '+35 % Schaden.', tipp: hinweis(q.id) + (partnerDa(K) ? ' ✔' : ''), tu: () => q.stufe++ });
+  }
+  if (lauf.waffen.length < PLAETZE) for (const id of ALLEWAFFEN) if (!haben.has(id)) pool.push({ g: lauf.waffen.length < 3 ? .6 : .3, name: WAFFEN[id].name, art: 'Neue Waffe', text: WAFFEN[id].text, tipp: hinweis(id) + (partnerDa(KOMBI[id]) ? ' ✔' : ''), tu: () => lauf.waffen.push({ id, stufe: 1, cd: 0 }) });
+  const gewicht = (g, art, id) => fehlt(art, id).length && !(art === 'a' ? an(id) : hat(id)) ? g * 3 : g;
+  for (const id of GAB) { const T = TALENTE[id]; if (hat(id) < T.max) pool.push({ g: gewicht(T.selten ? .5 : 1, 'g', id), name: T.name, art: 'Talent ' + (hat(id) + 1) + '/' + T.max, text: GABTEXT[id] || T.text, tipp: fuer('g', id), tu: () => gabe(id) }); }
+  for (const id in EIGEN) if (hat(id) < EIGEN[id].max && (id !== 'kamerad' || lauf.level >= 4)) pool.push({ g: gewicht(id === 'kamerad' ? 2 : 1, 'g', id), name: EIGEN[id].name, art: id === 'kamerad' ? 'Mannschaft' : 'Ausrüstung', text: EIGEN[id].text, tipp: fuer('g', id), tu: () => gabe(id) });
+  for (const id in ANBAU) if (an(id) < ANSTUFEN) pool.push({ g: gewicht(an(id) ? 1.2 : .8, 'a', id), name: ANBAU[id].name, art: 'Anbau ' + (an(id) + 1) + '/' + ANSTUFEN, text: ANBAU[id].texte[an(id)], tipp: fuer('a', id), tu: () => anbauen(id) });
+  const aus = kombi.slice(0, 2);
+  while (aus.length < 4 && pool.length) { let s = pool.reduce((a, q) => a + q.g, 0) * lauf.los(); const i = pool.findIndex(q => (s -= q.g) <= 0); aus.push(...pool.splice(Math.max(0, i), 1)); }
   if (!aus.length) aus.push({ name: 'Deftiger Eintopf', art: 'Stärkung', text: 'Volles Leben.', tu: () => P.hp = P.maxhp });
   return aus;
 }
@@ -3288,12 +3488,26 @@ function aufstieg(titel) {
   zustand = 'wahl'; finger.id = null; tasten.clear();
   $('wTitel').textContent = titel; $('wahl').hidden = false;
   $('wKarten').replaceChildren(...auswahl().map((q, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'karte';
+    const b = document.createElement('button'); b.type = 'button'; b.className = q.gold ? 'karte gold' : 'karte';
     const teil = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
     b.append(teil('i', q.art), teil('b', (i + 1) + '. ' + q.name), teil('span', q.text));
+    if (q.tipp) b.append(teil('em', q.tipp));
     b.onclick = () => { if (zustand !== 'wahl') return; q.tu(); lauf.offen--; try { Ton.spiel('klick'); } catch { } if (lauf.offen > 0) aufstieg(titel); else { $('wahl').hidden = true; zustand = 'laeuft'; } };
     return b;
   }));
+  $('bMischen').textContent = 'Neu mischen (' + lauf.mischen + ')'; $('bMischen').disabled = !lauf.mischen;
+}
+$('bMischen').onclick = () => { $('bMischen').blur(); if (zustand !== 'wahl' || !lauf.mischen) return; lauf.mischen--; aufstieg($('wTitel').textContent); };
+// Übersicht aller Kombinationen; im Lauf mit dem eigenen Stand
+function kombiListe(nurEigene) {
+  const ids = nurEigene ? lauf.waffen.map(q => q.id) : ALLEWAFFEN;
+  return ids.map(id => {
+    const K = KOMBI[id], q = lauf?.waffen.find(x => x.id === id), z = document.createElement('div');
+    z.className = q?.k ? 'kombi fertig' : 'kombi';
+    const wl = WAFFEN[id].name + (nurEigene && !q.k ? ' ' + q.stufe + '/5' + (q.stufe >= 5 ? ' ✔' : '') : ' 5'), pl = partnerName(K) + (nurEigene && !q.k && partnerDa(K) ? ' ✔' : '');
+    z.append(Object.assign(document.createElement('span'), { textContent: wl + '  +  ' + pl }), Object.assign(document.createElement('b'), { textContent: (q?.k ? '★ ' : '→ ') + K.name }), Object.assign(document.createElement('small'), { textContent: K.text }));
+    return z;
+  });
 }
 
 // ── Ein Rechenschritt ──
@@ -3314,6 +3528,7 @@ function schritt() {
   const zielW = maus.haelt && finger.id === null ? Math.atan2(lauf.ziel[1] - P.z, lauf.ziel[0] - P.x) : null;
   if (zielW !== null) P.blick = zielW;
   bewaffnet(P, lauf.waffen, zielW);
+  projSchritt();
   lauf.kameraden.forEach((k, i) => {
     const s = k.s, a = w.t * .3 + i * TAU / lauf.kameraden.length, tx = P.x + Math.cos(a) * 3, tz = P.z + Math.sin(a) * 2.4, dx = tx - s.x, dz = tz - s.z, d = Math.hypot(dx, dz);
     const v = Math.min(9, d * 3); s.vx = d > .3 ? dx / d * v : 0; s.vz = d > .3 ? dz / d * v : 0; s.x += s.vx * DT; s.z += s.vz * DT; if (d > .5 && !(k.feuerT > 0)) s.blick = Math.atan2(dz, dx);
@@ -3355,11 +3570,12 @@ function schritt() {
     if (!k.wurf) for (const g of ziele()) {
       if (g.hp <= 0 || k.traf.has(g) || Math.abs(g.x - k.x) > g.r + .4 || Math.abs(g.z - k.z) > g.r + .4 || Math.hypot(g.x - k.x, g.z - k.z) > g.r + k.r) continue;
       k.traf.add(g);
-      if (k.radius) { knall(k.x, k.z, k.radius, k.schaden); k.rest = 0; break; }
+      if (k.radius) { knall(k.x, k.z, k.radius, k.schaden); k.rest = 0; k.getroffen = true; break; }
+      if (k.eis && !g.boss) g.eff.eis = .9;
       schade(g, k.schaden, { sx: k.x - k.vx, sz: k.z - k.vz, stoss: k.stoss, brand: k.brand, brandT: k.brandT, frost: k.frost });
       if (k.durch-- <= 0) { k.rest = 0; break; }
     }
-    if (k.wurf && k.rest <= 0) knall(k.x, k.z, k.radius, k.schaden);
+    if ((k.wurf || k.knallt) && k.rest <= 0 && !k.getroffen) knall(k.x, k.z, k.radius, k.schaden);
   }
   w.kugeln = w.kugeln.filter(k => k.rest > 0);
   // Flächen
@@ -3407,6 +3623,7 @@ function eintragen() {
 }
 function ende(sieg) {
   zustand = sieg ? 'sieg' : 'aus';
+  $('eKombi').replaceChildren();
   if (!sieg) eintragen();
   $('eTitel').textContent = sieg ? 'Der Morgen graut!' : lauf.gewonnen ? 'Ruhmreich gefallen' : 'Die Nacht hat dich';
   $('eText').textContent = uhr(w.t) + ' durchgehalten · ' + lauf.siege + ' Gegner · Stufe ' + lauf.level + ' · Seed ' + lauf.seed;
@@ -3415,7 +3632,8 @@ function ende(sieg) {
   try { Musik.szene(sieg ? 'sieg' : 'pech', .5); } catch { }
 }
 function pause(an = zustand === 'laeuft') {
-  if (an && zustand === 'laeuft') { zustand = 'halt'; tasten.clear(); $('eTitel').textContent = 'Pause'; $('eText').textContent = [...lauf.waffen.map(q => WAFFEN[q.id].name + ' ' + q.stufe), ...Object.keys(lauf.anbau).map(id => ANBAU[id].name + ' ' + lauf.anbau[id])].join(' · '); $('bWeiter').textContent = 'Weiterspielen'; $('ende').hidden = false; }
+  if (an && zustand === 'laeuft') { zustand = 'halt'; tasten.clear(); $('eTitel').textContent = 'Pause'; $('eText').textContent = Object.keys(lauf.anbau).map(id => ANBAU[id].name + ' ' + lauf.anbau[id]).join(' · ');
+    $('eKombi').replaceChildren(...kombiListe(true)); $('bWeiter').textContent = 'Weiterspielen'; $('ende').hidden = false; }
   else if (!an && zustand === 'halt') { zustand = 'laeuft'; $('ende').hidden = true; }
 }
 $('bWeiter').onclick = () => {
@@ -3428,7 +3646,7 @@ $('bMenue').onclick = () => { eintragen(); insMenue(); };
 addEventListener('pagehide', eintragen);
 
 // ── Menü ──
-function seite(name) { for (const x of document.querySelectorAll('[data-seite]')) x.hidden = x.dataset.seite !== name; $('menue').scrollTop = 0; if (name === 'seed') $('meldung').textContent = ''; }
+function seite(name) { if (name === 'kombi') $('kListe').replaceChildren(...kombiListe(false)); for (const x of document.querySelectorAll('[data-seite]')) x.hidden = x.dataset.seite !== name; $('menue').scrollTop = 0; if (name === 'seed') $('meldung').textContent = ''; }
 function insMenue() { zustand = 'menue'; w = null; lauf = null; $('menue').hidden = false; $('ende').hidden = $('wahl').hidden = $('tasten').hidden = true; seite('haupt'); try { Musik.szene('menue', .35); } catch { } }
 for (const b of document.querySelectorAll('[data-zu]')) b.onclick = () => { klang(); try { Ton.spiel('klick'); } catch { } seite(b.dataset.zu); };
 const el = (tag, text, klasse) => { const e = document.createElement(tag); e.textContent = text; if (klasse) e.className = klasse; return e; };
@@ -3455,7 +3673,7 @@ tonText();
 const TASTE = { KeyW: 'hoch', ArrowUp: 'hoch', KeyS: 'unten', ArrowDown: 'unten', KeyA: 'links', ArrowLeft: 'links', KeyD: 'rechts', ArrowRight: 'rechts' };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
-  if (zustand === 'wahl') { const b = $('wKarten').children[+e.key - 1]; if (b) b.click(); return; }
+  if (zustand === 'wahl') { if (e.code === 'KeyR') return $('bMischen').click(); const b = $('wKarten').children[+e.key - 1]; if (b) b.click(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') return pause(zustand === 'laeuft');
   if (zustand !== 'laeuft') return;
   if (TASTE[e.code]) { tasten.add(TASTE[e.code]); e.preventDefault(); }
@@ -3521,7 +3739,7 @@ function hud() {
   const balken = (x, y, b, h, v, f) => { ctx.fillStyle = 'rgba(10,8,20,.75)'; ctx.fillRect(x - 2, y - 2, b + 4, h + 4); ctx.fillStyle = f; ctx.fillRect(x, y, b * klemm(v, 0, 1), h); };
   balken(10, 10, B - 20, 10, lauf.xp / lauf.naechste, '#4fd6ff');
   t(uhr(w.t), B / 2, 52, 28, '#fff', 'center'); t('Stufe ' + lauf.level, 12, 42); t(lauf.siege + ' Gegner', B - 12, 42, 16, '#fff', 'right');
-  lauf.waffen.forEach((q, i) => t(WAFFEN[q.id].name + ' ' + '●'.repeat(q.stufe), 12, 66 + i * 20, 13, '#ffd9a0'));
+  lauf.waffen.forEach((q, i) => t(q.k ? '★ ' + waffenName(q) : waffenName(q) + ' ' + '●'.repeat(q.stufe), 12, 66 + i * 20, 13, q.k ? '#ffd24a' : '#ffd9a0'));
   Object.keys(lauf.anbau).forEach((id, i) => t(ANBAU[id].name + ' ' + '●'.repeat(lauf.anbau[id]), 12, 66 + (lauf.waffen.length + i) * 20, 13, '#9fd4ff'));
   const boss = w.boss;
   if (boss && boss.hp > 0) { const bb = Math.min(420, B - 40), bx = (B - bb) / 2, by = B < 620 ? Math.max(96, 90 + (lauf.waffen.length + Object.keys(lauf.anbau).length) * 20) : 84; balken(bx, by, bb, 9, boss.hp / boss.maxhp, boss.offen ? '#ffd24a' : '#ff5c3c'); t(BOSSE[boss.art].name, B / 2, by - 7, 15, '#ffb49a', 'center'); }
@@ -3556,14 +3774,14 @@ function bild(jetzt) {
     for (const q of lauf.kristalle) mal('N_kristall', q.x, .45 + Math.sin(t * 4 + q.x) * .08, q.z, t * 2, q.n > 12 ? 1.3 : q.n > 4 ? 1 : .7);
     for (const d of w.dinge) { mal('N_' + (d.art === 'kiste' ? 'truhe' : d.art), d.x, d.art === 'kiste' ? 0 : .7 + Math.sin(t * 3) * .1, d.z, d.art === 'kiste' ? .4 : t * 2, d.art === 'kiste' ? 1.2 : 1); GL.licht(d.x, 1.2, d.z, .9, .7, .3, 3.5); }
     GL.licht(P.x, 2.6, P.z + .8, 1, .82, .6, 8);
-    anbauBild(steht, t); Figurbild.male(w, steht, P.id); Effekte.male(w, steht);
+    anbauBild(steht, t); waffenBild(t, steht); Figurbild.male(w, steht, P.id); Effekte.male(w, steht);
   }
   GL.bild(steht);
   if (lauf) hud();
 }
 if (!GL.start($('bild'))) { document.querySelector('[data-seite=haupt]').append(el('p', 'Dein Browser kann kein WebGL2. Schalte die Hardwarebeschleunigung ein oder nimm einen anderen Browser.')); return; }
 GL.guete = matchMedia('(pointer:coarse)').matches ? 1 : 2; GL.tempo = 0;
-netze(); Zugbild.bau(); Figurbild.bau();
+netze(); waffenNetze((name, f) => { const F = Form.neu(); f(F); F.fertig(name); }); Zugbild.bau(); Figurbild.bau();
 requestAnimationFrame(bild);
 })();
 
