@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qhM0Nnfg1kNU9DZISO7OF8u3wrtAXym1CLULDih8xuQ='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jM2pld3NZvUmZOfwHuBxf8lcDsaHcPV+O9LKixIjtwk='; style-src 'unsafe-inline'; img-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <title>100 Games · Minispiele im Browser</title>
 <meta name="description" content="Eine wachsende Sammlung von Minispielen direkt im Browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%237c5cff'/%3E%3Ctext x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='%23fff'%3E100%3C/text%3E%3C/svg%3E">
@@ -5198,7 +5198,6 @@ const SPIELE = [
   { id: 'klecks', name: 'Ink Arena', kurz: 'Werde der größte Tintenklecks auf dem Blatt.', hilfe: 'Maus oder WASD zum Steuern (am Handy ziehen), Leertaste oder die Schaltfläche zum Teilen. Große Kleckse zerplatzen an Disteln.', klasse: Klecksspiel, muenze: 15 },
   { id: 'loch', name: 'Sinkhole', kurz: 'Als Loch in zwei Minuten die Insel leer räumen.', hilfe: 'Maus oder Finger zeigt, wohin das Loch wandert (oder WASD). Größeren Löchern ausweichen.', klasse: Schluckloch, muenze: 60 },
   { id: 'solitaire', name: 'Solitaire', kurz: 'Der Kartenklassiker, mit einer oder drei Karten ziehen.', hilfe: 'Karten ziehen oder Start und Ziel antippen, Doppeltipp legt ab. Leertaste zieht, Z geht zurück, H gibt einen Tipp.', klasse: Solitaire, muenze: 20 },
-  { id: 'kueken', name: 'Chick Rescue', kurz: 'Zerschlage die Stapel und befreie die Küken aus dem Käfig.', hilfe: 'Maus, Finger oder A/D bewegt die Henne, Klick oder Leertaste schlägt ab. Erst die Blöcke, dann die Bodenplatten, dann den Käfig treffen.', klasse: ChickRescue, muenze: 100 },
   { id: 'schach', name: 'Chess', kurz: 'Gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Figur antippen, dann eines der markierten Felder. Z nimmt einen Zug zurück, F dreht das Brett. Online-Partien startest du mit Freunden aus deiner Freundesliste.', klasse: Schach, muenze: 10, mehr: true },
   { id: 'dame', name: 'Checkers', kurz: 'Dame nach drei Regelwerken: gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Stein antippen, dann das Zielfeld. Wer schlagen kann, muss schlagen; bei mehreren Wegen die Felder nacheinander antippen. Z nimmt einen Zug zurück, F dreht das Brett.', klasse: Dame, muenze: 10, mehr: true },
   { id: 'go', name: 'Go', kurz: 'Gebiet umschließen auf 9 × 9, 13 × 13 oder 19 × 19: gegen den Computer, zu zweit oder online mit einem Freund.', hilfe: 'Schnittpunkt antippen, um einen Stein zu setzen; auf kleinen Bildschirmen erst zur Vorschau, dann noch einmal zum Bestätigen. P passt, Z nimmt einen Zug zurück, F dreht das Brett, H zeigt die Regeln.', klasse: Go, muenze: 10, mehr: true }
@@ -5573,7 +5572,7 @@ const art = s => s.mehr ? '👥 Mit Freunden spielbar' : '👤 Einzelspieler';
 const KATEGORIEN = [
   ['Brettspiele', ['schach', 'dame', 'go', 'shogi']],
   ['Kartenspiele', ['solitaire', 'maumau', 'poker']],
-  ['Arcade', ['kueken', 'quallen', 'steine', 'blasen', 'schlange']],
+  ['Arcade', ['quallen', 'steine', 'blasen', 'schlange']],
   ['Arena', ['glimm', 'klecks', 'loch']],
   ['Knobeln', ['zahlen', 'petri', 'robbi', 'paare']],
 ];
