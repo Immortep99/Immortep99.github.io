@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7lofV7gyU/OwzHx2VcEfTjeHJEPjca0dkTtCc7RHV1Y='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I6trYEJG8oA6xz4lS8BsFOvUzh0WMWDrPDtfamb2kLI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Drill Me to the Core</title>
 <meta name="description" content="Bohr dich endlos in die Tiefe, sammle Erze und Kristalle, bau deinen Bohrer aus und spring zum nächsten Planeten. Direkt im Browser.">
@@ -166,6 +166,7 @@ const LABOR = [
 const upPreis = (u, n) => Math.ceil(u.ab * u.mal ** n);
 const labPreis = (l, n) => l.ab + l.plus * n;
 const komma = (z, n = 2) => z >= 1000 ? zahl(z) : z.toFixed(n).replace('.', ',');
+const knapp = z => komma(z, 1).replace(',0', '');
 const EINH = ['', '', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.'];
 function zahl(z) {
   z = Math.floor(z + 1e-9); if (z < 1e6) return String(z).replace(/\B(?=(\d{3})+$)/g, '.');
@@ -178,9 +179,12 @@ const neuStand = () => ({ v: 1, geld: 0, st: leereStufen(0), rekord: 0, tiefste:
 function werte(S) {
   const s = S.st, k = S.kern, u = Object.fromEntries(UPGRADES.map(u => [u.id, u.wert(s[u.id])]));
   const huelle = Math.round(u.huelle * (1 + .1 * k.panzer));
-  return { bohrer: u.bohrer, tank: Math.round(u.tank * (1 + .15 * k.reserve)), gewinn: u.gewinn * S.faktor, huelle, leben: u.leben, sicht: u.sicht,
+  return { bohrer: u.bohrer, tank: Math.round(u.tank * (1 + .15 * k.reserve)), gewinn: u.gewinn * S.faktor, huelle, leben: u.leben, sicht: u.sicht, kanister: kanister(S.prestige),
     tempo: Math.min(12, u.motor * (1 + .15 * k.turbo) * 1.08 ** S.prestige), erz: 1 + .1 * k.spuernase, start: Math.floor(Math.min(S.rekord * .1 * k.schacht, huelle * .9)) };
 }
+// Sprit im Kanister: 6, nach dem ersten Kernsprung 8, danach immer kleinere Zuwächse und nie über 9,5.
+// Ab etwa 11 bekäme man mehr Sprit, als der Weg zum nächsten Kanister kostet, die Fahrt wäre endlos (test/kanister.mjs).
+const kanister = p => 6 + 3.5 * p / (p + .75);
 const prestigeAb = S => PRESTIGE_AB + PRESTIGE_MEHR * S.prestige;
 const prestigeFaktor = t => 1 + .5 * (t / 100) ** .9;
 const prestigeSplitter = t => Math.floor(3 * (t / 100) ** 1.15);
@@ -259,7 +263,7 @@ class Fahrt {
   oeffne(z) {
     const { x, y } = this, d = y + 1; this.weg.add(KEY(x, y)); this.bloecke++; this.melde('weg', x, y, z);
     if (z.e >= 0) { this.funde[z.e] = (this.funde[z.e] || 0) + 1; this.verdiene(erzWert(z.e, d), x, y, ERZE[z.e].f[1], ERZE[z.e].name); this.melde('erz', x, y, z.e); }
-    if (z.x === 's') { const n = 6 * Math.max(1, schicht(z.s).h - this.W.bohrer); this.sprit = Math.min(this.W.tank, this.sprit + n); this.melde('sprit', x, y, n); }
+    if (z.x === 's') { const n = Math.round(this.W.kanister * Math.max(1, schicht(z.s).h - this.W.bohrer) * 10) / 10; this.sprit = Math.min(this.W.tank, this.sprit + n); this.melde('sprit', x, y, n); }
     if (z.x === 'r') { this.lp = Math.min(this.W.leben, this.lp + this.W.leben * .35); this.melde('heil', x, y); }
     if (z.x === 't') { const g = this.erz(d, .5); this.verdiene(erzWert(g, d) * 6, x, y, '#ffe27a', 'Truhe'); this.melde('truhe', x, y); }
     if (z.x === 'l') { this.schaden(this.W.leben * .2); this.melde('lava', x, y); }
@@ -467,7 +471,7 @@ function male() {
   $('statistik').textContent = `Planet ${S.prestige + 1}, Gehalt ×${komma(S.faktor)}, tiefste Fahrt ${zahl(S.tiefste)} m`; $('tonknopf').textContent = S.ton ? 'Ton an' : 'Ton aus'; $('tonknopf').setAttribute('aria-pressed', !!S.ton);
 }
 function frage(titel, text, ja, art, tat) { const d = $('frage'), [h, p, w] = d.children; h.textContent = titel; p.textContent = text; w.children[1].textContent = ja; w.children[1].className = art; w.children[0].onclick = () => d.close(); w.children[1].onclick = () => { d.close(); tat(); }; d.showModal(); }
-function frageSprung() { const r = S.rekord; frage('Kernsprung', `Dein Gehalt wird für immer mit ${komma(prestigeFaktor(r))} multipliziert: von ×${komma(S.faktor)} auf ×${komma(S.faktor * prestigeFaktor(r))}. Dazu gibt es ${prestigeSplitter(r)} Kernsplitter fürs Labor und 8 % mehr Tempo. Geld und Verbesserungen fangen neu an.`, 'Springen', 'ja', springe); }
+function frageSprung() { const r = S.rekord; frage('Kernsprung', `Dein Gehalt wird für immer mit ${komma(prestigeFaktor(r))} multipliziert: von ×${komma(S.faktor)} auf ×${komma(S.faktor * prestigeFaktor(r))}. Dazu gibt es ${prestigeSplitter(r)} Kernsplitter fürs Labor, 8 % mehr Tempo und vollere Spritkanister (${knapp(kanister(S.prestige + 1))} statt ${knapp(kanister(S.prestige))}). Geld und Verbesserungen fangen neu an.`, 'Springen', 'ja', springe); }
 function ansage(a, b = '') { const el = $('ansage'); el.children[0].textContent = a; el.children[1].textContent = b; el.classList.toggle('links', modus === 'basis'); el.classList.remove('da'); void el.offsetWidth; el.classList.add('da'); }
 const HUD = {}; function setz(id, w) { if (HUD[id] !== w) { HUD[id] = w; return true; } }
 function maleHud(f) {
@@ -501,7 +505,7 @@ function ereignisse() {
     if (a === 'bohrt' && c > 1) text('−' + c, x, y, '#7ff0cf', .24);
     if (a === 'geld') text(`+${zahl(n)}${name === 'Truhe' ? ' Truhe' : ''}`, x, y, c, name === 'Truhe' ? .46 : .36);
     if (a === 'erz') { spritz(x, y, 12, ERZE[n].f.slice(0, 2), 4, { l: .7, r: .045 }); wellen.push({ x, y, t: 0, g: 1, f: ERZE[n].f[1] }); TON.spiel('erz', n); if (n > 4) ruck = Math.max(ruck, .18); }
-    if (a === 'sprit') { text(`+${n} Sprit`, x, y, '#6ff0c8', .42); spritz(x, y, 14, ['#6ff0c8', '#fff'], 3, { k: 1 }); TON.spiel('sprit'); }
+    if (a === 'sprit') { text(`+${knapp(n)} Sprit`, x, y, '#6ff0c8', .42); spritz(x, y, 14, ['#6ff0c8', '#fff'], 3, { k: 1 }); TON.spiel('sprit'); }
     if (a === 'heil') { text('Repariert', x, y, '#ff9d8f', .42); TON.spiel('heil'); spritz(x, y, 14, ['#fff', '#ff6a55'], 3); }
     if (a === 'truhe') { TON.spiel('truhe'); spritz(x, y, 26, ['#ffd94a', '#fff3b0', '#c98a10'], 5, { l: .9 }); ruck = .3; }
     if (a === 'lava') { text('Lava!', x, y, '#ff8a3a', .5); TON.spiel('lava'); ruck = .7; heiss = 1; spritz(x, y, 34, ['#ff7a1a', '#ffd060', '#c42a08'], 5, { l: .9, r: .07 }); }
