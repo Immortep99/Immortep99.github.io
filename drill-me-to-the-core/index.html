@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-iSzTrrLSruHCRBfT9AJAhEXMJrv6i6fXlJl4wV5dhSs='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UVH1zP9j+vz/p6Y9JwBU10pzcyzQtovVDBPT5L49MY8='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Drill Me to the Core</title>
 <meta name="description" content="Bohr dich endlos in die Tiefe, sammle Erze und Kristalle, bau deinen Bohrer aus und spring zum nächsten Planeten. Direkt im Browser.">
@@ -245,7 +245,7 @@ class Fahrt {
   schritt(dt, dir) {
     if (this.ende) return; this.t += dt; this.schadenT += dt;
     for (let rest = dt; rest > 0;) {
-      if (!this.zug && !(dir && this.beginne(dir))) break;
+      if (!this.zug) { const r = dir; dir = null; if (!r || !this.beginne(r)) break; } // ein Aufruf beginnt höchstens einen Schritt
       const zu = this.zug, b = (1 - zu.t) / zu.v; if (b > rest) { zu.t += zu.v * rest; break; }
       rest -= b; this.zug = null; this.x += RX[this.dir]; this.y += RY[this.dir]; if (zu.z) this.oeffne(zu.z); this.schau();
       const d = this.y + 1; if (d > this.tief) { const alt = schichtNr(this.tief), neu = schichtNr(d); this.tief = d; this.melde('tiefer', d); if (neu > alt) this.melde('schicht', neu); }
@@ -390,7 +390,7 @@ function zeichne(S, f, p) { // p: Lage des Bohrers { x, y, dreh, spin, weg, heis
     }
   }
   if (f.zug?.z) { const i = f.zug.z.s, w = leer[i] ||= new Path2D(), q = RX[f.dir], v = RY[f.dir], l = f.zug.t + .15, g = .45 * T, ax = sx(f.x), ay = sy(f.y), ex = sx(f.x + q * l), ey = sy(f.y + v * l); w.roundRect(Math.min(ax, ex) - (v ? g : 0), Math.min(ay, ey) - (q ? g : 0), Math.abs(ex - ax) + (v ? 2 * g : 0), Math.abs(ey - ay) + (q ? 2 * g : 0), ra); }
-  X.save(); X.beginPath(); X.rect(-T, sy(-.5), B + 2 * T, H * 2); X.clip();
+  X.save(); X.beginPath(); X.rect(-T, Math.max(-T, sy(-.5)), B + 2 * T, H + 2 * T); X.clip(); // nur unter der Erde, in jeder Tiefe
   for (const i in leer) { const t = textur(+i); t.muster.setTransform(new DOMMatrix([T / t.u, 0, 0, T / t.u, sx(-.5), sy(-.5)])); X.fillStyle = t.muster; X.fill(leer[i]); }
   X.lineCap = 'round'; X.strokeStyle = 'rgba(0,0,0,.4)'; X.lineWidth = T * .13; X.stroke(rand); X.strokeStyle = 'rgba(255,225,190,.28)'; X.lineWidth = T * .03; X.stroke(rand); X.restore();
   if (p.zeig !== 0) { X.save(); X.globalCompositeOperation = 'lighter'; const g = X.createRadialGradient(sx(p.x), sy(p.y), 0, sx(p.x), sy(p.y), T * Math.min(5, f.W.sicht + .6)); g.addColorStop(0, 'rgba(255,190,110,.26)'); g.addColorStop(1, 'rgba(255,150,80,0)'); X.fillStyle = g; X.beginPath(); X.rect(0, Math.max(0, sy(-.5)), B, H); X.fill(); X.restore(); }
@@ -478,13 +478,14 @@ function maleHud(f) {
 
 // Ablauf: Werkstatt, Fahrt, Rückkehr, Kernsprung, Eingabe.
 let f, modus = 'basis', dreh = Math.PI / 2, spin = 0, rad = 0, heiss = 0, ein = 0, alarm = 0, sichern = 0, saat = Date.now() % 1e9 | 0, letzte = 0, bohrtZuletzt = 0;
-const halte = [], TASTE = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' }, WINKEL = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 };
-let zeiger = null, tipp = null, padVor = false;
+// Einmal tippen ist genau ein Feld. Gehaltene Tasten zählen nicht, bis zu zwei schnelle Tipper werden vorgemerkt.
+const schritte = [], schritt = d => { if (modus === 'fahrt' && !f.ende && schritte.length < 2) schritte.push(d); }, TASTE = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' }, WINKEL = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 };
+let zeiger = null, padVor = false, padRicht = null;
 const schmal = () => innerWidth <= 860, basisLage = () => { const quer = schmal() && innerHeight <= 520; return schmal() ? quer ? { x: B * .3, y: -H * .12 } : { x: 0, y: H * .22 } : { x: 240, y: -H * .16 }; };
 function neueWerte() { if (modus === 'basis') { f = new Fahrt(S, saat); groesse(f.W.sicht); } }
-function zurBasis() { modus = 'basis'; saat = saat * 16807 % 2147483647 | 0; neueWerte(); teile.length = texte.length = wellen.length = 0; const l = basisLage(); cam.x = -.6; cam.y = -1; cam.ox = l.x; cam.oy = l.y; dreh = Math.PI / 2; halte.length = 0; zeiger = null; $('hud').classList.add('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.remove('aus'); TON.motor(false); male(); }
-function los() { if (modus !== 'basis' || $('frage').open) return; TON.weck(); TON.spiel('start'); neueWerte(); modus = 'fahrt'; tipp = null; ein = f.start ? 0 : 1; letztes = null; for (const k in HUD) delete HUD[k]; $('hud').classList.remove('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.add('aus'); document.activeElement?.blur();
-  const h = $('hinweis'); h.hidden = S.hilfe > 1; h.textContent = matchMedia('(pointer:coarse)').matches ? 'Finger auflegen und in die Richtung ziehen, in die du bohren willst.' : 'Bohr mit WASD, den Pfeiltasten oder gedrückter Maus. Jeder Block kostet Sprit, freie Gänge nicht.'; }
+function zurBasis() { modus = 'basis'; saat = saat * 16807 % 2147483647 | 0; neueWerte(); teile.length = texte.length = wellen.length = 0; const l = basisLage(); cam.x = -.6; cam.y = -1; cam.ox = l.x; cam.oy = l.y; dreh = Math.PI / 2; schritte.length = 0; zeiger = null; $('hud').classList.add('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.remove('aus'); TON.motor(false); male(); }
+function los() { if (modus !== 'basis' || $('frage').open) return; TON.weck(); TON.spiel('start'); neueWerte(); modus = 'fahrt'; schritte.length = 0; ein = f.start ? 0 : 1; letztes = null; for (const k in HUD) delete HUD[k]; $('hud').classList.remove('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.add('aus'); document.activeElement?.blur();
+  const h = $('hinweis'); h.hidden = S.hilfe > 1; h.textContent = matchMedia('(pointer:coarse)').matches ? 'Wisch oder tippe in die Richtung, in die du bohren willst. Jedes Mal geht es ein Feld weiter.' : 'Bohr mit WASD, den Pfeiltasten oder Mausklicks: einmal drücken, ein Feld. Jeder Block kostet Sprit, freie Gänge nicht.'; }
 function schluss() { // Fahrt vorbei: kurz zeigen, dann zurück
   modus = 'ende'; TON.motor(false); $('hinweis').hidden = true; const k = f.ende; if (S.hilfe < 9) S.hilfe++; letztes = abrechnen(S, f); merke();
   if (k === 'kaputt') { ruck = 1; TON.spiel('kaputt'); spritz(f.px, f.py, 60, ['#ff7a30', '#ffd76a', '#e8452c', '#555'], 7, { l: 1, r: .09 }); wellen.push({ x: f.px, y: f.py, t: 0, g: 3, f: '#ffb050' }); ansage('Hülle zerstört', 'Die halbe Ladung ist verloren'); } else if (k === 'leer') { TON.spiel('leer'); ansage('Tank leer', `${zahl(letztes.n)} geborgen`); } else TON.spiel('heim');
@@ -506,11 +507,10 @@ function ereignisse() {
     if (a === 'tiefer' && x === prestigeAb(S) && S.rekord < x) { ansage('Kernsprung möglich', 'In der Werkstatt kannst du zum nächsten Planeten springen'); TON.spiel('truhe'); }
   }
 }
+const wohin = (x, y) => Math.abs(x) > Math.abs(y) ? x > 0 ? 'r' : 'l' : y > 0 ? 'd' : 'u';
 function richtung() {
-  const g = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean); if (g) { const b = i => g.buttons[i]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0, a = b(0); if (a && !padVor && modus === 'basis') los(); padVor = a; if (b(1)) heim(); if (b(12)) return 'u'; if (b(13)) return 'd'; if (b(14)) return 'l'; if (b(15)) return 'r'; if (Math.hypot(x, y) > .5) return Math.abs(x) > Math.abs(y) ? x > 0 ? 'r' : 'l' : y > 0 ? 'd' : 'u'; }
-  if (halte.length) { if (!f.zug) tipp = null; return halte[halte.length - 1]; } if (tipp && !f.zug) { const t = tipp; tipp = null; return t; } if (!zeiger) return null;
-  const maus = zeiger.art === 'mouse', x = zeiger.x - (maus ? sx(f.px) : zeiger.x0), y = zeiger.y - (maus ? sy(f.py) : zeiger.y0); if (Math.hypot(x, y) < (maus ? T * .5 : 14)) return maus ? null : zeiger.dir;
-  zeiger.dir = Math.abs(x) > Math.abs(y) ? x > 0 ? 'r' : 'l' : y > 0 ? 'd' : 'u'; if (!maus) { const d = Math.hypot(x, y); if (d > 46) { zeiger.x0 += x * (1 - 46 / d); zeiger.y0 += y * (1 - 46 / d); } } return zeiger.dir;
+  const g = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean); if (g) { const b = i => g.buttons[i]?.pressed, x = g.axes[0] || 0, y = g.axes[1] || 0, a = b(0); if (a && !padVor && modus === 'basis') los(); padVor = a; if (b(1)) heim(); const d = b(12) ? 'u' : b(13) ? 'd' : b(14) ? 'l' : b(15) ? 'r' : Math.hypot(x, y) > .5 ? wohin(x, y) : null; if (d && d !== padRicht) schritt(d); padRicht = d; }
+  return modus === 'fahrt' && ein >= 1 && !f.zug && schritte.shift() || null;
 }
 function tick(dt) {
   jetzt += dt; const r = richtung();
@@ -536,14 +536,15 @@ function bild(t) { const dt = Math.min(.05, (t - letzte) / 1000 || 0); letzte = 
 
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || $('frage').open) return; const d = TASTE[e.code];
-  if (modus === 'fahrt') { if (d) { e.preventDefault(); if (!e.repeat) tipp = d; if (!halte.includes(d)) halte.push(d); } else if (e.code === 'KeyR' || e.code === 'Escape') heim(); }
+  if (modus === 'fahrt') { if (d) { e.preventDefault(); if (!e.repeat) schritt(d); } else if (e.code === 'KeyR' || e.code === 'Escape') heim(); }
   else if (modus === 'basis' && !e.repeat) { const n = +e.key; if ((e.code === 'Space' || e.code === 'Enter') && !document.activeElement?.closest('button,a')) { e.preventDefault(); los(); } else if (n && reiter === 'werk' && UPGRADES[n - 1]) document.querySelector(`.kauf[data-id="${UPGRADES[n - 1].id}"]`)?.click(); }
 });
-addEventListener('keyup', e => { const i = halte.indexOf(TASTE[e.code]); if (i >= 0) halte.splice(i, 1); });
-C.addEventListener('pointerdown', e => { if (modus !== 'fahrt' || zeiger) return; TON.weck(); C.setPointerCapture(e.pointerId); zeiger = { id: e.pointerId, art: e.pointerType, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, dir: null }; });
-C.addEventListener('pointermove', e => { if (zeiger?.id === e.pointerId) { zeiger.x = e.clientX; zeiger.y = e.clientY; } });
-for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) C.addEventListener(k, e => { if (zeiger?.id === e.pointerId) zeiger = null; }); C.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('blur', () => { halte.length = 0; zeiger = null; }); addEventListener('resize', () => groesse(f.W.sicht));
+// Zeiger: antippen bohrt ein Feld in Richtung des Fingers, wischen ein Feld in Wischrichtung
+C.addEventListener('pointerdown', e => { if (modus !== 'fahrt' || zeiger || e.button) return; TON.weck(); zeiger = { id: e.pointerId, x: e.clientX, y: e.clientY, fertig: false }; });
+C.addEventListener('pointermove', e => { if (zeiger?.id !== e.pointerId || zeiger.fertig || e.pointerType === 'mouse') return; const x = e.clientX - zeiger.x, y = e.clientY - zeiger.y; if (Math.hypot(x, y) > 24) { zeiger.fertig = true; schritt(wohin(x, y)); } });
+addEventListener('pointerup', e => { if (zeiger?.id !== e.pointerId) return; if (!zeiger.fertig) { const x = zeiger.x - sx(f.px), y = zeiger.y - sy(f.py); if (Math.hypot(x, y) > T * .4) schritt(wohin(x, y)); } zeiger = null; }); addEventListener('pointercancel', () => { zeiger = null; });
+C.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', () => { schritte.length = 0; zeiger = null; }); addEventListener('resize', () => groesse(f.W.sicht));
 const sichere = () => { if (modus === 'fahrt') S.offen = Math.floor(f.ladung); merke(); S.offen = 0; }; addEventListener('pagehide', sichere); document.addEventListener('visibilitychange', () => { if (document.hidden) { sichere(); TON.motor(false); } });
 $('los').onclick = los; $('heim').onclick = heim; for (const b of $('reiter').children) b.onclick = () => { reiter = b.dataset.r; male(); };
 $('tonknopf').onclick = () => { S.ton = S.ton ? 0 : 1; TON.an = !!S.ton; TON.weck(); merke(); male(); };
