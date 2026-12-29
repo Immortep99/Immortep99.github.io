@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Schädeltempel</title>
+<meta name="description" content="Verlassene Ruine, steinerner Wächter: Sprenge die Kugelkette, bevor sie im Schlund verschwindet.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#120c07;color:#f1e4c6;font:16px/1.4 "Palatino Linotype","Book Antiqua",Georgia,serif;user-select:none;-webkit-user-select:none}
+#leiste{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:8px 12px;min-height:52px}
+#leiste b{color:#e0b45c}
+#leiste .rechts{margin-left:auto;display:flex;gap:8px}
+#buehne{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+button,a.knopf{font:inherit;font-weight:700;color:inherit;background:#33261a;border:2px solid #6b5230;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,230,180,.18),0 3px 0 #0a0603;padding:8px 14px;cursor:pointer;text-decoration:none}
+button:hover,a.knopf:hover{border-color:#e0b45c}
+button[aria-pressed="true"]{background:#e0b45c;border-color:#e0b45c;color:#120c07}
+button:focus-visible,a.knopf:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gross{font-size:22px;padding:12px 34px;background:#e0b45c;border-color:#e0b45c;color:#120c07}
+.tafel{position:absolute;inset:0;display:flex;overflow:auto;background:rgba(14,8,3,.86);padding:16px}
+.inhalt{margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:640px}
+h1{font-size:clamp(34px,7vw,60px);line-height:1;text-transform:uppercase;letter-spacing:.08em;text-shadow:0 3px 0 #3a2208,0 0 28px rgba(255,130,30,.45);color:#e0b45c}
+h2{font-size:34px;line-height:1.1}
+.wahl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.wahl small,.spalte small{display:block;font-weight:400;font-size:13px;opacity:.75}
+.spalte{display:flex;flex-direction:column;gap:12px;width:min(300px,80vw)}
+.leise{color:#b7a27c;font-size:14px}
+#kraefte{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 8px;font-weight:700;color:#e0b45c;white-space:pre-wrap}
+input{font:inherit;color:#fff;background:#1c140c;border:2px solid #6b5230;border-radius:10px;padding:9px 12px;width:min(300px,100%);text-transform:uppercase;user-select:text;-webkit-user-select:text}
+table{border-collapse:collapse;font-size:14px}
+th,td{padding:5px 8px;border-bottom:1px solid #6b5230;text-align:right;white-space:nowrap}
+td button{padding:2px 8px;font-size:12px;font-family:Consolas,monospace}
+.rolle{max-width:100%;overflow-x:auto}
+</style>
+</head>
+<body>
+<div id="leiste">
+ <span>Punkte <b id="hPunkte">0</b></span>
+ <span id="hInfo"></span>
+ <span class="rechts"><button type="button" id="bTon">Ton an</button><button type="button" id="bPause">Pause</button></span>
+</div>
+<div id="buehne">
+ <canvas id="feld" aria-label="Spielfeld"></canvas>
+ <div class="tafel" id="menue">
+  <div class="inhalt" data-seite="haupt">
+   <h1>Schädeltempel</h1>
+   <p>Feuere Runensteine in die Kette. Drei oder mehr in einer Farbe zerspringen.<br>Erreicht der Drachenschädel den Schlund, holt dich der Tempel.</p>
+   <div class="spalte">
+    <button type="button" class="gross" data-zu="modus">Spielen</button>
+    <button type="button" id="bListe">Scoreboard</button>
+    <button type="button" data-zu="optionen">Optionen</button>
+    <a class="knopf" href="../playtests/">Zu allen Spielen</a>
+   </div>
+  </div>
+  <div class="inhalt" data-seite="modus" hidden>
+   <h2>Modus</h2>
+   <div class="spalte" id="wModus"></div>
+   <button type="button" data-zu="seed">Seed-Code eingeben</button>
+   <button type="button" data-zu="haupt">Zurück</button>
+  </div>
+  <div class="inhalt" data-seite="stufe" hidden>
+   <h2>Schwierigkeit</h2>
+   <div class="spalte" id="wStufe"></div>
+   <button type="button" data-zu="modus">Zurück</button>
+  </div>
+  <div class="inhalt" data-seite="strecke" hidden>
+   <h2>Karte</h2>
+   <p class="leise">Ein Klick auf die Karte startet das Spiel.</p>
+   <div class="spalte" id="wStrecke"></div>
+   <button type="button" data-zu="stufe">Zurück</button>
+  </div>
+  <div class="inhalt" data-seite="seed" hidden>
+   <h2>Seed-Code</h2>
+   <p class="leise">Gleicher Code, gleiche Bedingungen und gleiche Kugelfolge.</p>
+   <input id="seed" maxlength="24" placeholder="K1-…" aria-label="Seed-Code" autocomplete="off" spellcheck="false">
+   <p id="meldung" class="leise" aria-live="polite"></p>
+   <button type="button" class="gross" id="bStart">Los geht’s</button>
+   <button type="button" data-zu="modus">Zurück</button>
+  </div>
+  <div class="inhalt" data-seite="optionen" hidden>
+   <h2>Optionen</h2>
+   <p class="leise">Extras: Zaubersteine in der Kette. Räumst du ihre Gruppe ab, wirkt die Fähigkeit sofort.</p>
+   <div class="wahl" id="wExtras" role="group" aria-label="Extras"></div>
+   <button type="button" id="bTonMenue"></button>
+   <p class="leise">Zielen mit Maus oder Finger, Klick oder Loslassen schießt.<br>Rechtsklick, Leertaste oder Tipp auf den Schädel tauscht die Kugel. P pausiert.<br>Sprung-Aufladungen: auf einen freien Sockel zeigen und R drücken, am Handy antippen.</p>
+   <button type="button" data-zu="haupt">Zurück</button>
+  </div>
+ </div>
+ <div class="tafel" id="liste" hidden><div class="inhalt">
+  <h2>Scoreboard</h2>
+  <div class="wahl" id="lModus" role="group" aria-label="Modus"></div>
+  <div class="wahl" id="lStrecke" role="group" aria-label="Strecke"></div>
+  <div class="rolle" id="lTabelle"></div>
+  <p class="leise">Gespeichert in diesem Browser. Ein Klick auf einen Seed übernimmt ihn ins Menü.</p>
+  <button type="button" id="bZurueck">Zurück</button>
+ </div></div>
+ <div class="tafel" id="ende" hidden><div class="inhalt">
+  <h2 id="eTitel"></h2>
+  <p id="eText"></p>
+  <button type="button" id="bSeed"></button>
+  <button type="button" class="gross" id="bWeiter">Weiter</button>
+  <button type="button" id="bMenue">Zum Menü</button>
+ </div></div>
+</div>
+<div id="kraefte" aria-live="polite"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const B = 1000, H = 700, D = 34, R = D / 2;
+const FARBEN = ['#c5301f', '#1f78c4', '#d99a12', '#2c9a4b', '#8a3fb8', '#c9d0d6'];
+const STUFEN = [
+  { name: 'Leicht', farben: 3, tempo: 17 },
+  { name: 'Mittel', farben: 4, tempo: 24 },
+  { name: 'Schwer', farben: 5, tempo: 31 },
+  { name: 'Extrem', farben: 6, tempo: 40 }
+];
+const MODI = { classic: ['Classic', 'Level für Level, 3 Leben'], infinity: ['Infinity', 'endlos und immer schneller'] };
+const KRAEFTE = [ // Reihenfolge = Bits im Seed-Code
+  { id: 'regen', zeichen: '✪', name: 'Regenbogen', text: 'zählt als jede Farbe' },
+  { id: 'knall', zeichen: '✹', name: 'Knall', text: 'sprengt beim Treffer' },
+  { id: 'lupe', zeichen: '◔', name: 'Zeitlupe', text: '7 Sekunden langsam' },
+  { id: 'zurueck', zeichen: '«', name: 'Rücklauf', text: 'Kette rollt zurück' },
+  { id: 'ziel', zeichen: '⌖', name: 'Zielhilfe', text: '14 Sekunden' },
+  { id: 'sprung', zeichen: '⇄', name: 'Sprung', text: '2 Sockelwechsel' }
+];
+const ZEICHEN = Object.fromEntries(KRAEFTE.map(k => [k.id, k.zeichen]));
+
+// ───── Strecken ─────
+function kurve(p) { // Catmull-Rom durch alle Punkte
+  const aus = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c;
+    for (let k = 0; k < 40; k++) {
+      const t = k / 40, t2 = t * t, t3 = t2 * t;
+      aus.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3)));
+    }
+  }
+  aus.push(p[p.length - 1]);
+  return aus;
+}
+function spirale() {
+  const p = [], start = Math.PI, ende = start + Math.PI * 2 * 1.75;
+  for (let x = -60; x < 38; x += 6) p.push([x, 350 + (38 - x) * .0]);
+  for (let w = start; w <= ende; w += .02) {
+    const r = 330 - 185 * (w - start) / (ende - start);
+    p.push([500 + r * 1.4 * Math.cos(w), 350 + r * Math.sin(w)]);
+  }
+  return p;
+}
+const STRECKEN = [
+  { name: 'Sonnengrube', nester: [[500, 350]], punkte: spirale() },
+  { name: 'Schlangenhof', nester: [[470, 355], [265, 330], [670, 320]], punkte: kurve([[-60, 60], [300, 48], [700, 55], [915, 130], [945, 350], [890, 590], [690, 655], [400, 625], [160, 645], [60, 500], [65, 260], [180, 165], [400, 148], [650, 160], [815, 225], [835, 390], [770, 520], [620, 545]]) },
+  { name: 'Opferpfad', nester: [[500, 370], [215, 215], [660, 530]], punkte: kurve([[-60, 630], [150, 648], [300, 565], [245, 455], [100, 395], [60, 250], [140, 90], [310, 60], [420, 145], [530, 180], [640, 120], [770, 55], [915, 105], [945, 250], [860, 340], [760, 390], [770, 485], [890, 525], [930, 625], [800, 660], [630, 625], [535, 545]]) },
+  { name: 'Grabkammern', nester: [[500, 450], [250, 155], [750, 155]], punkte: kurve([[-60, 60], [300, 60], [700, 60], [890, 75], [945, 155], [890, 238], [700, 250], [300, 250], [120, 265], [55, 370], [60, 540], [140, 635], [500, 648], [850, 638], [945, 540], [890, 455], [775, 440]]) }
+];
+for (const s of STRECKEN) { // in gleichmäßigen Schritten von 2 Einheiten neu abtasten
+  const q = s.punkte, neu = [q[0]];
+  let rest = 2;
+  for (let i = 1; i < q.length; i++) {
+    let [x, y] = q[i - 1];
+    let l = Math.hypot(q[i][0] - x, q[i][1] - y);
+    while (l >= rest) {
+      x += (q[i][0] - x) * rest / l; y += (q[i][1] - y) * rest / l; l -= rest; rest = 2;
+      neu.push([x, y]);
+    }
+    rest -= l;
+  }
+  s.p = neu; s.laenge = (neu.length - 1) * 2;
+}
+function ort(s) {
+  const p = spiel.strecke.p, i = Math.max(0, Math.min(p.length - 2, Math.floor(s / 2))), t = s / 2 - i;
+  return [p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t];
+}
+
+// ───── Speicher und Ton ─────
+let gemerkt = {};
+try { gemerkt = JSON.parse(localStorage.getItem('kullerdrache.v1')) || {}; } catch { }
+const zahl = (w, max, sonst) => Number.isInteger(w) && w >= 0 && w <= max ? w : sonst;
+const wahl = { modus: MODI[gemerkt.modus] ? gemerkt.modus : 'classic', stufe: zahl(gemerkt.stufe, 3, 1), strecke: zahl(gemerkt.strecke, STRECKEN.length - 1, 0), extras: zahl(gemerkt.extras, 63, 63) };
+const rekorde = gemerkt.rekorde || {};
+const verlauf = Array.isArray(gemerkt.verlauf) ? gemerkt.verlauf : [];
+let tonAn = gemerkt.ton !== false, klang;
+function sichern() { try { localStorage.setItem('kullerdrache.v1', JSON.stringify({ ...wahl, rekorde, verlauf, ton: tonAn })); } catch { } }
+
+// Seed-Code: K1-<Modus><Stufe><Strecke><Extras>-<Zufall>. Gleicher Code = gleiche Bedingungen und gleiche Murmelfolge.
+function codeBauen(w, nr) { return 'K1-' + (w.modus === 'classic' ? 'C' : 'I') + w.stufe + w.strecke + w.extras.toString(16).padStart(2, '0').toUpperCase() + '-' + nr; }
+function codeLesen(text) {
+  const m = /^K1-([CI])([0-3])([0-9])([0-3][0-9A-F])-([0-9A-Z]{6})$/.exec(text.trim().toUpperCase());
+  if (!m || +m[3] >= STRECKEN.length) return null;
+  return { modus: m[1] === 'C' ? 'classic' : 'infinity', stufe: +m[2], strecke: +m[3], extras: parseInt(m[4], 16), nr: m[5] };
+}
+const neueNummer = () => Array.from({ length: 6 }, () => '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Math.floor(Math.random() * 32)]).join('');
+function folge(text) { // kleiner Zufallsgenerator mit festem Start (mulberry32)
+  let a = 2166136261;
+  for (const z of text) a = Math.imul(a ^ z.charCodeAt(0), 16777619);
+  return () => {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+let ausgang, letzterTon = 0;
+function ton(hz, dauer = .09, art = 'sine', laut = .12) {
+  if (!tonAn) return;
+  try {
+    if (!klang) { // alles läuft durch einen Begrenzer, damit nie etwas übersteuert
+      klang = new AudioContext();
+      const begrenzer = klang.createDynamicsCompressor();
+      begrenzer.threshold.value = -20; begrenzer.ratio.value = 12;
+      ausgang = klang.createGain(); ausgang.gain.value = .5;
+      ausgang.connect(begrenzer).connect(klang.destination);
+    }
+    const t = klang.currentTime;
+    if (t - letzterTon < .045) return; // nie viele Töne übereinander
+    letzterTon = t;
+    const o = klang.createOscillator(), g = klang.createGain();
+    o.type = art; o.frequency.setValueAtTime(hz, t);
+    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(laut, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + dauer);
+    o.connect(g).connect(ausgang); o.start(t); o.stop(t + dauer);
+  } catch { }
+}
+
+// ───── Spielzustand ─────
+const spiel = { zustand: 'menue', strecke: STRECKEN[0], kette: [], schuesse: [], funken: [], texte: [] };
+const maus = { x: 800, y: 350 };
+
+function neuesSpiel(code) {
+  const c = codeLesen(code || '');
+  const w = c || wahl, nr = c ? c.nr : neueNummer();
+  Object.assign(spiel, { modus: w.modus, stufe: w.stufe, start: w.strecke, extras: w.extras, seed: codeBauen(w, nr), level: 1, leben: 3, punkte: 0, dauer: 0, offen: true });
+  neueRunde();
+}
+function neueRunde() {
+  const st = STUFEN[spiel.stufe], classic = spiel.modus === 'classic';
+  const nr = classic ? (spiel.start + spiel.level - 1) % STRECKEN.length : spiel.start;
+  Object.assign(spiel, {
+    nr, strecke: STRECKEN[nr], kette: [], schuesse: [], funken: [], texte: [],
+    rest: classic ? 30 + 8 * (spiel.level - 1) : Infinity,
+    zeit: 0, anlauf: true, kopf: 0, lupe: 0, zurueck: 0, hilfe: 0, serie: 0, pause: 0,
+    nest: 0, sprung: 0, geladen: null,
+    farben: st.farben, letzte: [], zustand: 'laeuft',
+    wurfKette: folge(spiel.seed + '/' + spiel.level + '/kette'), wurfSchuss: folge(spiel.seed + '/' + spiel.level + '/schuss')
+  });
+  spiel.jetzt = schussFarbe(); spiel.dann = schussFarbe();
+  $('menue').hidden = $('ende').hidden = $('liste').hidden = true;
+  $('bPause').textContent = 'Pause';
+}
+const zufall = n => Math.floor(Math.random() * n);
+const drin = id => spiel.extras >> KRAEFTE.findIndex(k => k.id === id) & 1;
+function schussFarbe() { // nur Farben ausgeben, die noch gebraucht werden
+  const da = [...new Set(spiel.kette.map(m => m.c).filter(c => c >= 0))].sort(), r = spiel.wurfSchuss();
+  return da.length ? da[Math.floor(r * da.length)] : Math.floor(r * spiel.farben);
+}
+function tempo() {
+  const st = STUFEN[spiel.stufe];
+  if (spiel.modus === 'infinity') return st.tempo * Math.min(4, 1 + spiel.zeit / 150); // nach 2,5 Minuten doppelt so schnell
+  return st.tempo * (1 + .07 * (spiel.level - 1));
+}
+function neueMurmel() {
+  const l = spiel.letzte, w = spiel.wurfKette, r = [w(), w(), w(), w(), w()]; // immer gleich viele Würfe, damit der Seed hält
+  let c = l.length && r[0] < .45 ? l[l.length - 1] : Math.floor(r[1] * spiel.farben);
+  if (l.length > 1 && l[l.length - 1] === c && l[l.length - 2] === c) c = (c + 1 + Math.floor(r[2] * (spiel.farben - 1))) % spiel.farben;
+  l.push(c); if (l.length > 2) l.shift();
+  const moeglich = KRAEFTE.filter(k => drin(k.id) && (k.id !== 'sprung' || spiel.strecke.nester.length > 1));
+  const extra = moeglich.length && r[3] < .065 ? moeglich[Math.floor(r[4] * moeglich.length)].id : null;
+  return { c, extra, s: 0, g: 1, neu: false, sog: 0, kombo: 0 };
+}
+function farbeDerKette(alt) {
+  return !spiel.kette.length || spiel.kette.some(m => m.c === alt) ? alt : schussFarbe();
+}
+const passt = (a, b) => a === b || a < 0 || b < 0; // -1 ist die Regenbogenmurmel
+const abstand = i => D * (spiel.kette[i - 1].g + spiel.kette[i].g) / 2;
+const luecke = i => spiel.kette[i].s - spiel.kette[i - 1].s > abstand(i) + .6;
+
+function platzen(i, kombo) { // größte Gruppe einer Farbe um Stelle i
+  const k = spiel.kette;
+  const farben = k[i].c >= 0 ? [k[i].c] : [k[i - 1], k[i + 1]].filter(m => m && m.c >= 0).map(m => m.c);
+  let a = i, z = i;
+  for (const c of farben) {
+    let von = i, bis = i;
+    while (von > 0 && (k[von - 1].c === c || k[von - 1].c < 0) && !luecke(von) && k[von - 1].s > 0) von--;
+    while (bis < k.length - 1 && (k[bis + 1].c === c || k[bis + 1].c < 0) && !luecke(bis + 1)) bis++;
+    if (bis - von > z - a) { a = von; z = bis; }
+  }
+  if (z - a < 2) return false;
+  const weg = k.splice(a, z - a + 1);
+  const [x, y] = ort(weg[Math.floor(weg.length / 2)].s);
+  for (const m of weg) { splitter(...ort(m.s), m.c); if (m.extra) bekommen(m.extra, x, y); }
+  const gewinn = weg.length * 10 * (kombo + 1) + (spiel.serie >= 4 ? 100 : 0);
+  spiel.punkte += gewinn;
+  spiel.texte.push({ x, y, t: 1, s: '+' + gewinn + (kombo ? '  Kombo ×' + (kombo + 1) : '') });
+  ton(420 + kombo * 130, .16, 'triangle', .2);
+  // Treffen an der Lücke gleiche Farben aufeinander, rollt der vordere Teil zurück.
+  if (a > 0 && a < k.length && passt(k[a - 1].c, k[a].c)) k[a].kombo = kombo + 1;
+  return true;
+}
+function bekommen(id, x, y) { // jede Fähigkeit zündet sofort
+  const k = KRAEFTE.find(k => k.id === id);
+  if (id === 'sprung') spiel.sprung = Math.min(4, spiel.sprung + 2); // zwei Aufladungen
+  else if (id === 'regen' || id === 'knall') spiel.geladen = id; // der nächste Schuss
+  else if (id === 'lupe') spiel.lupe = 7;
+  else if (id === 'zurueck') spiel.zurueck = 1.6;
+  else if (id === 'ziel') spiel.hilfe = 14;
+  spiel.texte.push({ x, y: y - 30, t: 1.4, s: k.zeichen + ' ' + k.name });
+  ton(900, .2, 'sine', .2);
+}
+function springen(n) {
+  if (spiel.zustand !== 'laeuft' || !spiel.sprung || n === spiel.nest || !spiel.strecke.nester[n]) return;
+  spiel.nest = n; spiel.sprung--; ton(240, .25, 'sine', .25);
+}
+function leisteText() { // zeigt nur an, was gerade wirkt
+  const t = [];
+  if (spiel.zustand === 'laeuft' || spiel.zustand === 'halt') {
+    if (spiel.geladen) t.push(ZEICHEN[spiel.geladen] + (spiel.geladen === 'regen' ? ' Regenbogen im Maul' : ' Knall im Maul'));
+    if (spiel.lupe) t.push(ZEICHEN.lupe + ' Zeitlupe ' + Math.ceil(spiel.lupe) + ' s');
+    if (spiel.zurueck) t.push(ZEICHEN.zurueck + ' Rücklauf');
+    if (spiel.hilfe) t.push(ZEICHEN.ziel + ' Zielhilfe ' + Math.ceil(spiel.hilfe) + ' s');
+    if (spiel.sprung) t.push(ZEICHEN.sprung + ' Sprung ×' + spiel.sprung + ': auf einen Sockel zeigen, R drücken');
+  }
+  const text = t.join('   ·   ');
+  if ($('kraefte').textContent !== text) $('kraefte').textContent = text;
+}
+function splitter(x, y, c) {
+  for (let i = 0; i < 6; i++) {
+    const w = Math.random() * 7, v = 60 + Math.random() * 160;
+    spiel.funken.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: .6, c });
+  }
+}
+
+function schritt(dt) {
+  const k = spiel.kette;
+  spiel.zeit += dt; spiel.dauer += dt;
+  for (const n of ['lupe', 'zurueck', 'hilfe', 'pause']) spiel[n] = Math.max(0, spiel[n] - dt);
+
+  // Nachschub vom Anfang der Strecke
+  while (spiel.rest > 0 && (!k.length || k[0].s >= D)) {
+    const m = neueMurmel();
+    m.s = k.length && k[0].s < 2 * D ? k[0].s - D : 0;
+    k.unshift(m); spiel.rest--;
+  }
+  for (const m of k) if (m.g < 1) m.g = Math.min(1, m.g + dt * 7);
+
+  // Vorschub: nur der hinterste Abschnitt schiebt
+  let v = tempo();
+  const kopf = k.length ? k[k.length - 1].s / spiel.strecke.laenge : 0;
+  if (spiel.anlauf && kopf > .3) spiel.anlauf = false;
+  if (spiel.anlauf) v = 330;
+  else if (kopf > .85) v *= .65;
+  else if (kopf < .2) v *= 2.5;
+  if (spiel.lupe) v *= .3;
+  if (spiel.zurueck) v = -110;
+  if (k.length) {
+    k[0].s += v * dt;
+    for (let i = 1; i < k.length && (v > 0 || !luecke(i)); i++) if (v < 0) k[i].s += v * dt;
+      else if (k[i].s < k[i - 1].s + abstand(i)) k[i].s = k[i - 1].s + abstand(i); else break;
+  }
+
+  // Sog: gleiche Farben ziehen den vorderen Abschnitt zurück
+  for (let i = 1; i < k.length; i++) {
+    const m = k[i];
+    if (!luecke(i) || !passt(m.c, k[i - 1].c)) { if (!luecke(i)) m.sog = 0; continue; }
+    m.sog = Math.min(700, m.sog + 1400 * dt);
+    const weit = Math.min(m.sog * dt, m.s - k[i - 1].s - abstand(i));
+    for (let j = i; j < k.length && (j === i || !luecke(j)); j++) k[j].s -= weit;
+  }
+  // Zusammenstöße auflösen und neue Treffer prüfen
+  for (let i = 1; i < k.length; i++) {
+    const min = k[i - 1].s + abstand(i);
+    if (k[i].s < min) k[i].s = min;
+  }
+  for (let i = 1; i < k.length; i++) {
+    const m = k[i];
+    if (m.kombo && !luecke(i)) { const n = m.kombo; m.kombo = 0; m.sog = 0; ton(200, .06, 'triangle'); if (platzen(i, n)) break; }
+  }
+  for (let i = 0; i < k.length; i++) {
+    const m = k[i];
+    if (m.neu && m.g >= 1) { m.neu = false; if (platzen(i, 0)) spiel.serie++; else spiel.serie = 0; break; }
+  }
+
+  // Schüsse
+  for (let n = spiel.schuesse.length - 1; n >= 0; n--) {
+    const q = spiel.schuesse[n];
+    let fertig = false;
+    for (let teil = 0; teil < 4 && !fertig; teil++) {
+      q.x += q.vx * dt / 4; q.y += q.vy * dt / 4;
+      for (let i = 0; i < k.length; i++) {
+        if (k[i].s <= 0) continue;
+        const [x, y] = ort(k[i].s);
+        if (Math.hypot(q.x - x, q.y - y) > D - 3) continue;
+        if (q.art === 'knall') { sprengen(x, y); fertig = true; break; }
+        const [vx, vy] = ort(k[i].s + R), [hx, hy] = ort(k[i].s - R);
+        const vorn = Math.hypot(q.x - vx, q.y - vy) < Math.hypot(q.x - hx, q.y - hy);
+        k.splice(vorn ? i + 1 : i, 0, { c: q.c, extra: null, s: k[i].s + (vorn ? R : -R), g: .05, neu: true, sog: 0, kombo: 0 });
+        ton(260, .05, 'triangle', .08);
+        fertig = true; break;
+      }
+    }
+    if (!fertig && (q.x < -D || q.x > B + D || q.y < -D || q.y > H + D)) { fertig = true; spiel.serie = 0; }
+    if (fertig) spiel.schuesse.splice(n, 1);
+  }
+  spiel.jetzt = farbeDerKette(spiel.jetzt); spiel.dann = farbeDerKette(spiel.dann);
+
+  if (k.length && k[k.length - 1].s >= spiel.strecke.laenge - D) verloren();
+  else if (!k.length && spiel.rest <= 0) geschafft();
+  if (k.length) spiel.kopf = k[k.length - 1].s + D * 1.25;
+  else if (spiel.kopf) { for (let i = 0; i < 4; i++) splitter(...ort(spiel.kopf), i % 3); spiel.kopf = 0; ton(260, .4, "sine", .05); }
+}
+function sprengen(x, y) {
+  const k = spiel.kette;
+  for (let j = k.length - 1; j >= 0; j--) {
+    const [mx, my] = ort(k[j].s);
+    if (k[j].s <= 0 || Math.hypot(mx - x, my - y) > D * 2.4) continue;
+    const [m] = k.splice(j, 1);
+    splitter(mx, my, m.c); if (m.extra) bekommen(m.extra, x, y); spiel.punkte += 10;
+  }
+  ton(140, .3, 'triangle', .14);
+}
+function wirkung(dt) {
+  for (const f of spiel.funken) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 260 * dt; f.t -= dt; }
+  for (const t of spiel.texte) { t.y -= 30 * dt; t.t -= dt * .8; }
+  spiel.funken = spiel.funken.filter(f => f.t > 0);
+  spiel.texte = spiel.texte.filter(t => t.t > 0);
+}
+
+// ───── Rundenende ─────
+const schluessel = () => spiel.modus + '-' + spiel.stufe + '-' + spiel.start;
+function rekord() {
+  if (spiel.punkte <= (rekorde[schluessel()] || 0)) return false;
+  rekorde[schluessel()] = spiel.punkte; return true;
+}
+function eintragen() { // jeden Lauf genau einmal ins Scoreboard
+  if (!spiel.offen || !spiel.punkte) return false;
+  spiel.offen = false;
+  const neu = rekord();
+  verlauf.unshift({ wann: Date.now(), modus: spiel.modus, stufe: spiel.stufe, strecke: spiel.start, punkte: spiel.punkte, dauer: Math.round(spiel.dauer), level: spiel.level, seed: spiel.seed });
+  verlauf.length = Math.min(verlauf.length, 300);
+  sichern();
+  return neu;
+}
+const uhr = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function tafel(titel, text, weiter) {
+  $('eTitel').textContent = titel; $('eText').textContent = text; $('bWeiter').textContent = weiter;
+  $('bSeed').textContent = 'Seed ' + spiel.seed + ' kopieren';
+  $('ende').hidden = false; $('bWeiter').focus();
+}
+function geschafft() {
+  spiel.zustand = 'geschafft';
+  const bonus = 500 * spiel.level;
+  spiel.punkte += bonus;
+  ton(660, .3, 'triangle', .2); setTimeout(() => ton(880, .4, 'triangle', .2), 160);
+  tafel('Level ' + spiel.level + ' geschafft!', 'Bonus ' + bonus + ' Punkte. Gesamt: ' + spiel.punkte, 'Nächstes Level');
+}
+function verloren() {
+  ton(220, .45, 'sine', .04);
+  if (spiel.modus === 'classic' && --spiel.leben > 0) {
+    spiel.zustand = 'leben';
+    tafel('Der Tempel hat dich!', 'Noch ' + spiel.leben + ' Leben.', 'Level wiederholen');
+  } else {
+    spiel.zustand = 'aus';
+    const neu = eintragen();
+    tafel('Spiel vorbei', spiel.punkte + ' Punkte' + (spiel.modus === 'infinity' ? ' in ' + uhr(spiel.dauer) : ', Level ' + spiel.level) + (neu ? '. Neuer Rekord!' : '.'), 'Nochmal');
+  }
+}
+
+// ───── Zeichnen ─────
+const feld = $('feld'), g0 = feld.getContext('2d');
+let g = g0, sicht = { s: 1, x: 0, y: 0, hoch: false, dpr: 1 }, grund = null, kugeln = {};
+function groesse() {
+  const r = feld.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  feld.width = r.width * dpr; feld.height = r.height * dpr;
+  const hoch = r.height > r.width, b = hoch ? H : B, h = hoch ? B : H;
+  const s = Math.min(r.width / b, r.height / h);
+  sicht = { s, hoch, dpr, x: (r.width - b * s) / 2, y: (r.height - h * s) / 2 };
+  grund = null; kugeln = {};
+}
+function welt(e) { // Zeiger in Spielfeld-Koordinaten
+  const r = feld.getBoundingClientRect();
+  const x = (e.clientX - r.left - sicht.x) / sicht.s, y = (e.clientY - r.top - sicht.y) / sicht.s;
+  return sicht.hoch ? [y, H - x] : [x, y];
+}
+function leinwand(b, h, mass, malen) { // einmal malen, danach nur noch kopieren
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(b * mass)); c.height = Math.max(1, Math.round(h * mass));
+  const vorher = g; g = c.getContext('2d'); g.scale(mass, mass); malen(); g = vorher;
+  return c;
+}
+const massstab = () => Math.max(.4, sicht.s * sicht.dpr);
+const nest = () => spiel.strecke.nester[spiel.nest || 0];
+function oval(x, y, rx, ry, farbe, w = 0) { g.fillStyle = farbe; g.beginPath(); g.ellipse(x, y, rx, ry, w, 0, 7); g.fill(); }
+function form(farbe, punkte) { g.fillStyle = farbe; g.beginPath(); punkte.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); }
+function schein(x, y, r, farbe) {
+  const v = g.createRadialGradient(x, y, 0, x, y, r);
+  v.addColorStop(0, farbe); v.addColorStop(1, 'transparent');
+  g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+
+// Kugeln aus poliertem Stein mit eingeritzter Rune (Rune je Farbe, auch ohne Farbsehen lesbar)
+const RUNEN = [
+  [[[0, -6], [0, 6]], [[0, -6], [5, -1]], [[0, -6], [-5, -1]]],
+  [[[-5, -5], [5, 5]], [[5, -5], [-5, 5]]],
+  [[[-4, -6], [-4, 6]], [[-4, -6], [4, -2], [-4, 2]]],
+  [[[0, -6], [5, 0], [0, 6], [-5, 0], [0, -6]]],
+  [[[4, -6], [-4, -1], [4, 1], [-4, 6]]],
+  [[[-5, -5], [-5, 5], [5, -5], [5, 5]]]
+];
+function steinkugel(c) {
+  return kugeln[c] || (kugeln[c] = leinwand(D, D, massstab() * 1.2, () => {
+    const v = g.createRadialGradient(R * .65, R * .6, 1, R, R, R);
+    const f = c < 0 ? '#d9d2c0' : FARBEN[c];
+    v.addColorStop(0, '#fff6dc'); v.addColorStop(.22, f); v.addColorStop(.78, f); v.addColorStop(1, '#120b07');
+    oval(R, R, R - .5, R - .5, v);
+    if (c < 0) FARBEN.forEach((x, i) => { g.globalAlpha = .75; g.fillStyle = x; g.beginPath(); g.moveTo(R, R); g.arc(R, R, R - 3, i * 1.047, (i + 1) * 1.047); g.fill(); g.globalAlpha = 1; });
+    const z = folge('korn' + c);
+    for (let i = 0; i < 46; i++) { const w = z() * 7, a = Math.sqrt(z()) * (R - 2); oval(R + Math.cos(w) * a, R + Math.sin(w) * a, .5 + z(), .5 + z(), z() < .5 ? 'rgba(0,0,0,.25)' : 'rgba(255,240,200,.18)'); }
+  }));
+}
+function murmel(x, y, c, r = R, extra = null, rollen = null) {
+  g.drawImage(steinkugel(c), x - r, y - r, r * 2, r * 2);
+  g.save(); g.translate(x, y);
+  if (extra) {
+    if (sicht.hoch) g.rotate(-Math.PI / 2);
+    schein(0, 0, r * 1.5, 'rgba(255,214,110,.55)');
+    oval(0, 0, r * .66, r * .66, '#f4cf6a'); g.strokeStyle = '#4a2c0c'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#241205'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold ' + r * .95 + 'px "Segoe UI Symbol",serif'; g.fillText(ZEICHEN[extra], 0, 1);
+  } else if (c >= 0) {
+    g.beginPath(); g.arc(0, 0, r - 2, 0, 7); g.clip();
+    g.scale(r / R, r / R);
+    if (rollen) { // die Rune wandert über die Kugel, so sieht sie aus, als würde sie rollen
+      g.rotate(rollen[0]);
+      const w = rollen[1];
+      g.translate(Math.sin(w) * R * .85, 0); g.scale(Math.max(.12, Math.abs(Math.cos(w))), 1);
+      if (Math.cos(w) < 0) g.globalAlpha = 0;
+    } else if (sicht.hoch) g.rotate(-Math.PI / 2);
+    g.lineCap = g.lineJoin = 'round';
+    for (const [farbe, breit, v] of [['rgba(255,240,200,.45)', 2.6, 1], ['rgba(25,12,4,.8)', 2.6, 0]]) {
+      g.strokeStyle = farbe; g.lineWidth = breit;
+      for (const zug of RUNEN[c]) { g.beginPath(); zug.forEach(([px, py], i) => i ? g.lineTo(px + v, py + v) : g.moveTo(px + v, py + v)); g.stroke(); }
+    }
+  }
+  g.restore();
+}
+
+// ───── Die Ruine (wird je Karte einmal gemalt) ─────
+function plaetze(st, abstandBahn, anzahl, saat) { // freie Stellen neben Bahn und Nestern
+  const z = folge(saat), aus = [];
+  for (let i = 0; i < 600 && aus.length < anzahl; i++) {
+    const x = 40 + z() * (B - 80), y = 40 + z() * (H - 80);
+    if (st.p.every((q, j) => j % 6 || Math.hypot(q[0] - x, q[1] - y) > abstandBahn) &&
+      st.nester.every(n => Math.hypot(n[0] - x, n[1] - y) > abstandBahn + 45) &&
+      aus.every(a => Math.hypot(a[0] - x, a[1] - y) > 210)) aus.push([x, y]);
+  }
+  return aus;
+}
+function ruine(st) {
+  const z = folge(st.name);
+  g.fillStyle = '#17110c'; g.fillRect(0, 0, B, H);
+  for (let y = 0, reihe = 0; y < H; reihe++) { // Steinplatten
+    const h = 62 + z() * 34;
+    for (let x = -z() * 90; x < B;) {
+      const b = 70 + z() * 90, hell = 17 + z() * 9, k = () => z() * 7;
+      const ecken = [[x + 2 + k(), y + 2 + k()], [x + b - 2 - k(), y + 2 + k()], [x + b - 2 - k(), y + h - 2 - k()], [x + 2 + k(), y + h - 2 - k()]];
+      form('hsl(' + (30 + z() * 14) + ' ' + (13 + z() * 9) + '% ' + hell + '%)', ecken);
+      g.strokeStyle = 'rgba(255,225,170,.13)'; g.lineWidth = 2; g.beginPath(); g.moveTo(...ecken[3]); g.lineTo(...ecken[0]); g.lineTo(...ecken[1]); g.stroke();
+      for (let i = 0; i < 70; i++) oval(x + z() * b, y + z() * h, .5 + z() * 1.6, .5 + z() * 1.4, z() < .6 ? 'rgba(0,0,0,.22)' : 'rgba(255,226,180,.09)');
+      if (z() < .28) { // Riss
+        let px = x + z() * b, py = y + 4; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(px, py);
+        while (py < y + h - 8) { px += (z() - .5) * 22; py += 6 + z() * 11; g.lineTo(px, py); } g.stroke();
+      }
+      x += b;
+    }
+    y += h;
+  }
+  for (let i = 0; i < 26; i++) { // Moos
+    const mx = z() < .5 ? z() * B : (z() < .5 ? z() * 90 : B - z() * 90), my = z() * H, gr = 18 + z() * 46;
+    for (let j = 0; j < 90; j++) { const w = z() * 7, a = z() * gr; oval(mx + Math.cos(w) * a, my + Math.sin(w) * a * .7, 1 + z() * 3.5, 1 + z() * 3, 'hsla(' + (75 + z() * 35) + ',38%,' + (14 + z() * 17) + '%,.55)'); }
+  }
+  // Rinne für die Kugeln
+  g.lineCap = g.lineJoin = 'round';
+  const zug = (farbe, breite, dy = 0) => { g.strokeStyle = farbe; g.lineWidth = breite; g.beginPath(); st.p.forEach((q, i) => i ? g.lineTo(q[0], q[1] + dy) : g.moveTo(q[0], q[1] + dy)); g.stroke(); };
+  zug('rgba(0,0,0,.45)', D + 24, 5); zug('#6d5a42', D + 18); zug('#94805e', D + 14, -1.5); zug('#3b2e20', D + 6); zug('#120c08', D + 1, 1); zug('#21170f', D - 12, 3);
+  g.fillStyle = '#4c3d2a';
+  for (let i = 30; i < st.p.length - 30; i += 26) for (const s of [-1, 1]) { // Fugen im Rand
+    const [x, y] = st.p[i], [nx, ny] = st.p[i + 3], w = Math.atan2(ny - y, nx - x) + Math.PI / 2;
+    g.strokeStyle = 'rgba(20,12,6,.7)'; g.lineWidth = 2; g.beginPath();
+    g.moveTo(x + Math.cos(w) * s * (R + 3), y + Math.sin(w) * s * (R + 3)); g.lineTo(x + Math.cos(w) * s * (R + 10), y + Math.sin(w) * s * (R + 10)); g.stroke();
+  }
+  for (const [x, y] of plaetze(st, 92, 5, st.name + 'saeule')) { // Säulenstümpfe und Trümmer
+    oval(x + 12, y + 14, 36, 30, 'rgba(0,0,0,.45)');
+    oval(x, y, 34, 32, '#5c4b36'); oval(x - 3, y - 4, 28, 26, '#8a7656'); oval(x - 3, y - 4, 17, 16, '#6a5940');
+    g.strokeStyle = 'rgba(20,12,6,.65)'; g.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { const w = i * .785; g.beginPath(); g.moveTo(x - 3 + Math.cos(w) * 17, y - 4 + Math.sin(w) * 16); g.lineTo(x - 3 + Math.cos(w) * 28, y - 4 + Math.sin(w) * 26); g.stroke(); }
+    for (let i = 0; i < 9; i++) { const px = x + (z() - .5) * 110, py = y + 26 + z() * 26, s = 3 + z() * 9; form('#6e5c42', [[px, py - s], [px + s, py], [px + s * .3, py + s * .7], [px - s, py + s * .2]]); form('rgba(255,225,170,.18)', [[px, py - s], [px + s, py], [px - s, py + s * .2]]); }
+  }
+  for (const [x, y] of st.nester) { // Sockel mit Runenring
+    oval(x + 6, y + 9, 58, 56, 'rgba(0,0,0,.45)'); oval(x, y, 56, 56, '#4a3b29'); oval(x, y - 2, 50, 50, '#776448'); oval(x, y - 2, 40, 40, '#2c2116');
+    g.strokeStyle = '#c2a368'; g.lineWidth = 1.6;
+    for (let i = 0; i < 12; i++) { g.save(); g.translate(x, y - 2); g.rotate(i * Math.PI / 6); g.translate(0, -45); g.scale(.5, .5); for (const zz of RUNEN[i % 6]) { g.beginPath(); zz.forEach(([a, b], j) => j ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); } g.restore(); }
+  }
+  const v = g.createRadialGradient(B / 2, H / 2, 200, B / 2, H / 2, 640); // dunkle Ränder
+  v.addColorStop(0, 'transparent'); v.addColorStop(1, 'rgba(5,2,0,.72)');
+  g.fillStyle = v; g.fillRect(0, 0, B, H);
+}
+function schlund(x, y, nah, t) {
+  const gier = Math.max(0, (nah - .55) / .45), puls = .5 + .5 * Math.sin(t * (4 + gier * 9));
+  schein(x, y, D * (2.2 + gier * 1.6), 'rgba(255,' + Math.round(110 - gier * 80) + ',20,' + (.3 + gier * .4 * puls) + ')');
+  oval(x, y, D + 8, D + 8, '#3a2c1d'); oval(x, y - 2, D + 3, D + 3, '#8b7452');
+  oval(x, y, D - 3, D - 3, '#050200'); schein(x, y, D * .8, 'rgba(255,70,0,' + (.35 + gier * .6 * puls) + ')');
+  for (let i = 0; i < 10; i++) { // Steinzähne
+    const w = i / 10 * Math.PI * 2, tief = i % 2 ? .5 : .34;
+    form('#d8c49a', [[x + Math.cos(w - .2) * (D - 2), y + Math.sin(w - .2) * (D - 2)], [x + Math.cos(w) * D * tief, y + Math.sin(w) * D * tief], [x + Math.cos(w + .2) * (D - 2), y + Math.sin(w + .2) * (D - 2)]]);
+  }
+}
+function fackel(x, y, t, i) {
+  const f = Math.sin(t * 11 + i * 2) * .5 + Math.sin(t * 17 + i * 5) * .3;
+  schein(x, y, 105 + f * 9, 'rgba(255,140,40,.27)');
+  oval(x, y + 9, 15, 9, '#1c130b'); oval(x, y + 6, 12, 7, '#7a5a2c');
+  for (const [farbe, gr] of [['#c2350c', 1], ['#ff8a1e', .68], ['#ffe08a', .36]])
+    form(farbe, [[x - 9 * gr, y + 3], [x - 4 * gr + f * 3, y - 11 * gr], [x + f * 5, y - 27 * gr - f * 4], [x + 5 * gr + f * 2, y - 9 * gr], [x + 9 * gr, y + 3], [x, y + 7]]);
+  for (let j = 0; j < 4; j++) { const a = (t * .6 + j / 4 + i * .37) % 1; oval(x + Math.sin(a * 9 + j) * 8, y - 18 - a * 55, 1.6, 1.6, 'rgba(255,170,60,' + (1 - a) + ')'); }
+}
+function schaedel(x, y, w, t) { // der drehbare Wächterschädel
+  g.save(); g.translate(x, y); g.rotate(w);
+  const auge = FARBEN[spiel.jetzt] || '#fff';
+  oval(2, 6, 45, 40, 'rgba(0,0,0,.4)');
+  for (const s of [-1, 1]) { // Hörner
+    g.fillStyle = '#5a4426'; g.beginPath(); g.moveTo(2, s * 27); g.quadraticCurveTo(-8, s * 58, -50, s * 55); g.quadraticCurveTo(-22, s * 45, -24, s * 27); g.fill();
+    g.strokeStyle = '#a9854a'; g.lineWidth = 2; g.stroke();
+  }
+  const v = g.createRadialGradient(-4, -10, 4, 0, 0, 46);
+  v.addColorStop(0, '#d9cbaa'); v.addColorStop(.6, '#9c8a68'); v.addColorStop(1, '#4d3f2b');
+  oval(-7, 0, 38, 36, v);
+  form(v, [[8, -30], [34, -23], [48, -15], [50, 15], [34, 23], [8, 30]]); // Kiefer
+  oval(48, 0, 17, 15, '#140c06'); // Maul
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 3; i++) form('#efe0bb', [[34 + i * 7, s * (21 - i * 2)], [40 + i * 7, s * (10 - i)], [42 + i * 7, s * (19 - i * 2)]]);
+    oval(13, s * 17, 12, 10, '#1a0f07', s * .4);
+    schein(15, s * 17, 17, auge); oval(16, s * 17, 3.4, 3.4, '#fff8e0');
+  }
+  form('#241709', [[29, 0], [21, -5], [21, 5]]);
+  g.strokeStyle = 'rgba(40,22,8,.75)'; g.lineWidth = 1.6;
+  g.beginPath(); g.moveTo(-42, -4); g.lineTo(-28, -9); g.lineTo(-22, -1); g.lineTo(-11, -6); g.stroke(); // Sprung im Stein
+  oval(-23, 13, 12, 12, '#2b1c0e'); g.strokeStyle = '#c2a368'; g.lineWidth = 2.5; g.stroke(); // Fassung für die nächste Kugel
+  murmel(50, 0, spiel.geladen === 'regen' ? -1 : spiel.jetzt, R * .92, spiel.geladen === 'knall' ? 'knall' : null);
+  murmel(-23, 13, spiel.dann, R * .56);
+  g.restore();
+}
+function drachenkopf(s, t) { // Schädel an der Spitze der Kette; die Kugeln sind sein Leib
+  const [x, y] = ort(s), [vx, vy] = ort(Math.min(s, spiel.strecke.laenge - 6) + 6), [hx, hy] = ort(Math.min(s, spiel.strecke.laenge - 6) - 6);
+  const gier = Math.max(0, (s / spiel.strecke.laenge - .45) / .55);
+  const auf = 3 + gier * 9 + Math.sin(t * (3 + gier * 9)) * (1.5 + gier * 3); // Kiefer
+  g.save(); g.translate(x, y);
+  schein(0, 0, 46 + gier * 22, 'rgba(255,60,10,' + (.25 + gier * .4) + ')');
+  g.rotate(Math.atan2(vy - hy, vx - hx) + Math.sin(t * 2.4) * .05); g.scale(1.3, 1.3);
+  oval(2, 6, 30, 21, 'rgba(0,0,0,.45)');
+  g.lineCap = 'round';
+  for (const seite of [-1, 1]) {
+    g.save(); g.scale(1, seite);
+    g.fillStyle = '#d9c592'; g.beginPath(); g.moveTo(-4, 14); g.quadraticCurveTo(-18, 36, -44, 30); g.quadraticCurveTo(-22, 26, -18, 10); g.fill(); // Horn
+    form('#5d1a0e', [[-10, 14], [-30, 20], [-18, 8]]); // Kamm
+    g.save(); g.rotate(auf * .022); // Kieferhälfte
+    form('#7d2414', [[-18, 3], [-8, 19], [8, 17], [22, 11], [38, 8], [40, 3], [10, 2]]);
+    for (let i = 0; i < 4; i++) form('#f3e6c4', [[14 + i * 6.5, 3], [17 + i * 6.5, -3 - (i === 3 ? 3 : 0)], [20 + i * 6.5, 3]]);
+    form('#a8391d', [[-12, 9], [4, 15], [20, 9], [6, 6]]);
+    g.restore();
+    oval(3, 11, 6, 4.5, '#190702', .35); schein(4, 11, 11, 'rgba(255,190,40,.95)'); oval(5, 11, 2.6, 1.4, '#fff3b0', .35);
+    oval(33, 6 + auf * .35, 1.8, 1.8, '#1a0602');
+    g.restore();
+  }
+  form('#a8391d', [[-20, 0], [-8, -8], [12, -5], [30, -3], [34, 0], [30, 3], [12, 5], [-8, 8]]); // Nasenrücken
+  for (let i = 0; i < 4; i++) form('#e0b45c', [[-14 + i * 9, -3], [-4 + i * 9, 0], [-14 + i * 9, 3]]);
+  g.restore();
+}
+function zeichnen(t = performance.now() / 1000) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, feld.width, feld.height);
+  g.setTransform(sicht.dpr, 0, 0, sicht.dpr, 0, 0); g.translate(sicht.x, sicht.y); g.scale(sicht.s, sicht.s);
+  if (sicht.hoch) { g.translate(H, 0); g.rotate(Math.PI / 2); }
+  g.save(); g.beginPath(); g.roundRect(0, 0, B, H, 14); g.clip();
+  const st = spiel.strecke, p = st.p;
+  if (!grund || grund.karte !== st) { const bild = leinwand(B, H, massstab(), () => ruine(st)); grund = { karte: st, bild, fackeln: plaetze(st, 70, 4, st.name + 'fackel') }; }
+  g.drawImage(grund.bild, 0, 0, B, H);
+  grund.fackeln.forEach(([x, y], i) => fackel(x, y, t, i));
+  const k = spiel.kette;
+  schlund(...p[p.length - 1], k.length ? k[k.length - 1].s / st.laenge : 0, t);
+
+  st.nester.forEach(([nx, ny], i) => { // freie Sockel leuchten, sobald man springen kann
+    if (i === (spiel.nest || 0) || !spiel.sprung) return;
+    const drauf = i === sockelUnterZeiger();
+    schein(nx, ny, drauf ? 95 : 70, 'rgba(90,220,255,' + (drauf ? .65 : .28 + .14 * Math.sin(t * 4)) + ')');
+  });
+  for (const m of k) if (m.s > 0) {
+    const [x, y] = ort(m.s), [vx, vy] = ort(m.s + 4);
+    oval(x + 3, y + 5, R - 1, R - 3, 'rgba(0,0,0,.5)');
+    murmel(x, y, m.c, R, m.extra, [Math.atan2(vy - y, vx - x), m.s / R]);
+  }
+
+  if (k.length && k[k.length - 1].s > -D) drachenkopf(k[k.length - 1].s + D * 1.25, t);
+
+  const [dx, dy] = nest(), w = Math.atan2(maus.y - dy, maus.x - dx);
+  if (spiel.hilfe && spiel.zustand === 'laeuft') {
+    g.strokeStyle = FARBEN[spiel.jetzt] || '#fff'; g.lineWidth = 3; g.setLineDash([8, 12]);
+    g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx + Math.cos(w) * 900, dy + Math.sin(w) * 900); g.stroke(); g.setLineDash([]);
+  }
+  schaedel(dx, dy, w, t);
+  for (const q of spiel.schuesse) { schein(q.x, q.y, R * 2, 'rgba(255,220,150,.3)'); murmel(q.x, q.y, q.c, R, q.art === 'knall' ? 'knall' : null); }
+  for (const f of spiel.funken) { g.globalAlpha = Math.min(1, f.t * 2); g.save(); g.translate(f.x, f.y); g.rotate(f.t * 14); form(FARBEN[f.c] || '#eee', [[-5, -3], [5, -2], [0, 5]]); g.restore(); }
+  g.globalAlpha = 1;
+  const z = folge('staub'); // schwebender Staub
+  for (let i = 0; i < 36; i++) { const a = z(), b = z(); oval((a * B + t * (4 + b * 9)) % B, (b * H + Math.sin(t * .4 + i) * 18 + H) % H, 1.3, 1.3, 'rgba(255,225,170,.22)'); }
+  g.textAlign = 'center'; g.font = 'bold 25px Georgia,serif';
+  for (const x of spiel.texte) {
+    g.globalAlpha = Math.min(1, x.t * 2);
+    g.save(); g.translate(x.x, x.y); if (sicht.hoch) g.rotate(-Math.PI / 2);
+    g.lineWidth = 4; g.strokeStyle = '#1a0d04'; g.strokeText(x.s, 0, 0); g.fillStyle = '#ffe3a1'; g.fillText(x.s, 0, 0); g.restore();
+  }
+  g.globalAlpha = 1; g.restore();
+  g.strokeStyle = '#7c6138'; g.lineWidth = 4; g.beginPath(); g.roundRect(0, 0, B, H, 14); g.stroke();
+}
+
+// ───── Eingabe ─────
+const sockelUnterZeiger = () => spiel.strecke.nester.findIndex(([x, y], i) => i !== (spiel.nest || 0) && Math.hypot(maus.x - x, maus.y - y) < 60);
+function tauschen() { if (spiel.zustand !== 'laeuft') return; [spiel.jetzt, spiel.dann] = [spiel.dann, spiel.jetzt]; ton(520, .05); }
+function schiessen() {
+  if (spiel.zustand !== 'laeuft' || spiel.pause || spiel.anlauf) return;
+  const [dx, dy] = nest(), w = Math.atan2(maus.y - dy, maus.x - dx), art = spiel.geladen;
+  spiel.schuesse.push({ x: dx + Math.cos(w) * 46, y: dy + Math.sin(w) * 46, vx: Math.cos(w) * 950, vy: Math.sin(w) * 950, c: art === 'regen' ? -1 : spiel.jetzt, art });
+  if (art) spiel.geladen = null; // die normale Murmel bleibt im Maul
+  else { spiel.jetzt = spiel.dann; spiel.dann = schussFarbe(); }
+  spiel.pause = .22;
+  ton(340, .08);
+}
+const zielen = e => [maus.x, maus.y] = welt(e);
+feld.addEventListener('pointermove', zielen);
+feld.addEventListener('pointerdown', e => { zielen(e); try { feld.setPointerCapture(e.pointerId); } catch { } });
+feld.addEventListener('pointerup', e => {
+  if (e.button === 2) return;
+  zielen(e);
+  const [dx, dy] = nest();
+  const anderes = spiel.sprung ? sockelUnterZeiger() : -1;
+  if (anderes >= 0) springen(anderes);
+  else if (Math.hypot(maus.x - dx, maus.y - dy) < 55) tauschen(); else schiessen();
+});
+feld.addEventListener('contextmenu', e => { e.preventDefault(); tauschen(); });
+function pausieren(an = spiel.zustand === 'laeuft') {
+  if (an && spiel.zustand === 'laeuft') { spiel.zustand = 'halt'; tafel('Pause', spiel.punkte + ' Punkte', 'Weiterspielen'); $('bPause').textContent = 'Weiter'; }
+  else if (!an && spiel.zustand === 'halt') { spiel.zustand = 'laeuft'; $('ende').hidden = true; $('bPause').textContent = 'Pause'; }
+}
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'r' || e.key === 'R') return springen(sockelUnterZeiger());
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') pausieren(spiel.zustand === 'laeuft');
+  else if (e.code === 'Space' && spiel.zustand === 'laeuft') { e.preventDefault(); tauschen(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pausieren(true); });
+$('bPause').onclick = e => { e.target.blur(); pausieren(spiel.zustand === 'laeuft'); };
+const tonText = () => $('bTon').textContent = $('bTonMenue').textContent = tonAn ? 'Ton an' : 'Ton aus';
+$('bTon').onclick = $('bTonMenue').onclick = e => { e.target.blur(); tonAn = !tonAn; sichern(); tonText(); };
+tonText();
+$('bWeiter').onclick = () => {
+  $('bWeiter').blur();
+  if (spiel.zustand === 'halt') return pausieren(false);
+  if (spiel.zustand === 'geschafft') { spiel.level++; neueRunde(); }
+  else if (spiel.zustand === 'leben') neueRunde();
+  else neuesSpiel(spiel.wiederholen);
+};
+function insMenue(ziel = 'haupt') {
+  eintragen(); spiel.zustand = 'menue'; $('bPause').textContent = 'Pause';
+  $('ende').hidden = $('liste').hidden = true; $('menue').hidden = false; menue(); seite(ziel);
+}
+$('bMenue').onclick = () => insMenue();
+$('bSeed').onclick = () => {
+  const zeigen = t => $('bSeed').textContent = t;
+  navigator.clipboard?.writeText(spiel.seed).then(() => zeigen('Kopiert: ' + spiel.seed), () => zeigen(spiel.seed));
+};
+function starten(code) {
+  spiel.wiederholen = code; // „Nochmal“ nimmt denselben Code, ohne Code wird neu gewürfelt
+  neuesSpiel(code);
+}
+$('bStart').onclick = () => {
+  $('bStart').blur();
+  const text = $('seed').value.trim();
+  if (!codeLesen(text)) { $('meldung').textContent = 'Diesen Code kenne ich nicht. Beispiel: ' + codeBauen(wahl, 'A1B2C3'); return; }
+  starten(text);
+};
+$('seed').oninput = () => { // zeigt, was der Code einstellt
+  const c = codeLesen($('seed').value);
+  $('meldung').textContent = c ? MODI[c.modus][0] + ' · ' + STUFEN[c.stufe].name + ' · ' + STRECKEN[c.strecke].name : '';
+};
+$('seed').onkeydown = e => { if (e.key === 'Enter') $('bStart').click(); };
+addEventListener('pagehide', eintragen);
+
+// ───── Scoreboard ─────
+const filter = { modus: 'infinity', strecke: 0 };
+function liste() {
+  const knoepfe = (id, eintraege, feldName) => $(id).replaceChildren(...eintraege.map(([wert, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', filter[feldName] === wert);
+    b.onclick = () => { filter[feldName] = wert; liste(); };
+    return b;
+  }));
+  knoepfe('lModus', Object.entries(MODI).map(([k, v]) => [k, v[0]]), 'modus');
+  knoepfe('lStrecke', STRECKEN.map((s, i) => [i, s.name]), 'strecke');
+  const da = verlauf.filter(e => e.modus === filter.modus && e.strecke === filter.strecke);
+  if (!da.length) { $('lTabelle').textContent = 'Hier gibt es noch keinen Lauf.'; return; }
+  const zeile = (art, werte) => { const tr = document.createElement('tr'); tr.append(...werte.map(w => { const z = document.createElement(art); z.append(w); return z; })); return tr; };
+  const tabelle = document.createElement('table');
+  const bester = da.reduce((a, b) => b.punkte > a.punkte ? b : a);
+  tabelle.append(zeile('th', ['', 'Punkte', filter.modus === 'classic' ? 'Level' : 'Zeit', 'Stufe', 'Seed']), ...[bester, ...da.slice(0, 15)].map((e, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = e.seed;
+    b.onclick = () => { insMenue('seed'); $('seed').value = String(e.seed); $('seed').oninput(); };
+    const wann = i ? new Date(e.wann).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '★ Bester';
+    return zeile('td', [wann, e.punkte, filter.modus === 'classic' ? e.level : uhr(e.dauer), STUFEN[e.stufe]?.name || '?', b]);
+  }));
+  $('lTabelle').replaceChildren(tabelle);
+}
+$('bListe').onclick = () => { filter.modus = wahl.modus; filter.strecke = wahl.strecke; $('menue').hidden = true; $('liste').hidden = false; liste(); };
+$('bZurueck').onclick = () => insMenue();
+
+// ───── Menü ─────
+function seite(name) {
+  for (const x of document.querySelectorAll('[data-seite]')) x.hidden = x.dataset.seite !== name;
+  $('menue').scrollTop = 0;
+}
+for (const b of document.querySelectorAll('[data-zu]')) b.onclick = () => seite(b.dataset.zu);
+function gruppe(id, eintraege, feldName, weiter) {
+  $(id).replaceChildren(...eintraege.map(([wert, name, klein]) => {
+    const b = document.createElement('button'), s = document.createElement('small');
+    b.type = 'button'; b.textContent = name; s.textContent = klein; b.append(s);
+    b.setAttribute('aria-pressed', wahl[feldName] === wert);
+    b.onclick = () => { b.blur(); wahl[feldName] = wert; sichern(); menue(); weiter(); };
+    return b;
+  }));
+}
+function menue() {
+  gruppe('wModus', Object.entries(MODI).map(([k, v]) => [k, ...v]), 'modus', () => seite('stufe'));
+  gruppe('wStufe', STUFEN.map((s, i) => [i, s.name, s.farben + ' Farben']), 'stufe', () => seite('strecke'));
+  gruppe('wStrecke', STRECKEN.map((s, i) => {
+    const r = rekorde[wahl.modus + '-' + wahl.stufe + '-' + i];
+    return [i, s.name, (s.nester.length > 1 ? s.nester.length + ' Sockel' : '1 Sockel') + (r ? ' · Rekord ' + r : '')];
+  }), 'strecke', () => starten(''));
+  $('wExtras').replaceChildren(...KRAEFTE.map((k, i) => {
+    const b = document.createElement('button'), s = document.createElement('small');
+    b.type = 'button'; b.textContent = k.zeichen + ' ' + k.name; s.textContent = k.text; b.append(s);
+    b.setAttribute('aria-pressed', !!(wahl.extras >> i & 1));
+    b.onclick = () => { wahl.extras ^= 1 << i; sichern(); menue(); };
+    return b;
+  }));
+  spiel.strecke = STRECKEN[wahl.strecke];
+  Object.assign(spiel, { kette: [], schuesse: [], funken: [], texte: [], jetzt: 0, dann: 1, hilfe: 0, nest: 0, sprung: 0, geladen: null });
+}
+function anzeige() {
+  $('hPunkte').textContent = spiel.punkte || 0;
+  let t = '';
+  if (spiel.zustand !== 'menue') {
+    t = spiel.modus === 'classic'
+      ? 'Level ' + spiel.level + ' · Leben ' + spiel.leben + ' · noch ' + (spiel.rest + spiel.kette.length) + ' Kugeln'
+      : 'Infinity · Tempo ×' + (tempo() / STUFEN[spiel.stufe].tempo).toFixed(2);
+    t += ' · ' + STUFEN[spiel.stufe].name;
+  }
+  if ($('hInfo').textContent !== t) $('hInfo').textContent = t;
+  leisteText();
+}
+let vorher = 0;
+function bild(jetzt) {
+  const dt = Math.min(.05, (jetzt - vorher) / 1000 || 0); vorher = jetzt;
+  if (spiel.zustand === 'laeuft') schritt(dt);
+  if (spiel.zustand !== 'halt') wirkung(dt);
+  zeichnen(); anzeige();
+  requestAnimationFrame(bild);
+}
+new ResizeObserver(groesse).observe(feld);
+groesse(); menue(); requestAnimationFrame(bild);
+</script>
+</body>
+</html>
