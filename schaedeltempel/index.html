@@ -333,6 +333,10 @@ function splitter(x, y, c) {
   }
 }
 
+function nachHinten(n) { // schiebt nur die Kugeln hinter der Spitze zurück, nie die davor nach vorn
+  const k = spiel.kette;
+  for (let j = Math.min(n, k.length - 2); j >= 0; j--) k[j].s = Math.min(k[j].s, k[j + 1].s - abstand(j + 1));
+}
 function schritt(dt) {
   const k = spiel.kette;
   spiel.zeit += dt; spiel.dauer += dt;
@@ -344,7 +348,7 @@ function schritt(dt) {
     m.s = k.length && k[0].s < 2 * D ? k[0].s - D : 0;
     k.unshift(m); spiel.rest--;
   }
-  for (const m of k) if (m.g < 1) m.g = Math.min(1, m.g + dt * 7);
+  for (let i = 0; i < k.length; i++) if (k[i].g < 1) { k[i].g = Math.min(1, k[i].g + dt * 7); nachHinten(i); }
 
   // Vorschub: nur der hinterste Abschnitt schiebt
   let v = tempo();
@@ -355,6 +359,11 @@ function schritt(dt) {
   else if (kopf < .2) v *= 2.5;
   if (spiel.lupe) v *= .3;
   if (spiel.zurueck) v = -110;
+  else if (k.length) { // ist der hinterste Abschnitt ganz außer Sicht, rollt er zügig nach
+    let e = 0;
+    while (e + 1 < k.length && !luecke(e + 1)) e++;
+    if (k[e].s < D) v = 330;
+  }
   if (k.length) {
     k[0].s += v * dt;
     for (let i = 1; i < k.length && (v > 0 || !luecke(i)); i++) if (v < 0) k[i].s += v * dt;
@@ -367,7 +376,9 @@ function schritt(dt) {
     if (!luecke(i) || !passt(m.c, k[i - 1].c)) { if (!luecke(i)) m.sog = 0; continue; }
     m.sog = Math.min(700, m.sog + 1400 * dt);
     const weit = Math.min(m.sog * dt, m.s - k[i - 1].s - abstand(i));
-    for (let j = i; j < k.length && (j === i || !luecke(j)); j++) k[j].s -= weit;
+    let ende = i + 1;
+    while (ende < k.length && !luecke(ende)) ende++;
+    for (let j = i; j < ende; j++) k[j].s -= weit;
   }
   // Zusammenstöße auflösen und neue Treffer prüfen
   for (let i = 1; i < k.length; i++) {
@@ -396,7 +407,12 @@ function schritt(dt) {
         if (q.art === 'knall') { sprengen(x, y); fertig = true; break; }
         const [vx, vy] = ort(k[i].s + R), [hx, hy] = ort(k[i].s - R);
         const vorn = Math.hypot(q.x - vx, q.y - vy) < Math.hypot(q.x - hx, q.y - hy);
-        k.splice(vorn ? i + 1 : i, 0, { c: q.c, extra: null, s: k[i].s + (vorn ? R : -R), g: .05, neu: true, sog: 0, kombo: 0 });
+        const n = vorn ? i + 1 : i;
+        // Die neue Kugel richtet sich nach der Kugel vor ihr. Ist dort eine Lücke, übernimmt sie die Spitze des Abschnitts.
+        const anschluss = n < k.length && (n === 0 || !luecke(n));
+        k.splice(n, 0, { c: q.c, extra: null, s: n > 0 ? k[n - 1].s : k[0].s, g: .05, neu: true, sog: 0, kombo: 0 });
+        if (anschluss) k[n].s = k[n + 1].s - abstand(n + 1);
+        nachHinten(n);
         ton(260, .05, 'triangle', .08);
         fertig = true; break;
       }
@@ -694,7 +710,7 @@ function zeichnen(t = performance.now() / 1000) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, feld.width, feld.height);
   g.setTransform(sicht.dpr, 0, 0, sicht.dpr, 0, 0); g.translate(sicht.x, sicht.y); g.scale(sicht.s, sicht.s);
   if (sicht.hoch) { g.translate(H, 0); g.rotate(Math.PI / 2); }
-  g.save(); g.beginPath(); g.roundRect(0, 0, B, H, 14); g.clip();
+  g.save(); g.beginPath(); g.rect(0, 0, B, H); g.clip();
   const st = spiel.strecke, p = st.p;
   if (!grund || grund.karte !== st) { const bild = leinwand(B, H, massstab(), () => ruine(st)); grund = { karte: st, bild, fackeln: plaetze(st, 70, 4, st.name + 'fackel') }; }
   g.drawImage(grund.bild, 0, 0, B, H);
