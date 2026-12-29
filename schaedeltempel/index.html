@@ -242,7 +242,7 @@ function neueRunde() {
   Object.assign(spiel, {
     nr, strecke: STRECKEN[nr], kette: [], schuesse: [], funken: [], texte: [],
     rest: classic ? 30 + 8 * (spiel.level - 1) : Infinity,
-    zeit: 0, anlauf: true, kopf: 0, lupe: 0, zurueck: 0, hilfe: 0, serie: 0, pause: 0,
+    zeit: 0, anlauf: true, kopf: 0, lupe: 0, zurueck: 0, schub: 0, hilfe: 0, serie: 0, pause: 0,
     nest: 0, sprung: 0, geladen: null,
     farben: st.farben, letzte: [], zustand: 'laeuft',
     wurfKette: folge(spiel.seed + '/' + spiel.level + '/kette'), wurfSchuss: folge(spiel.seed + '/' + spiel.level + '/schuss')
@@ -340,7 +340,7 @@ function nachHinten(n) { // schiebt nur die Kugeln hinter der Spitze zurück, ni
 function schritt(dt) {
   const k = spiel.kette;
   spiel.zeit += dt; spiel.dauer += dt;
-  for (const n of ['lupe', 'zurueck', 'hilfe', 'pause']) spiel[n] = Math.max(0, spiel[n] - dt);
+  for (const n of ['lupe', 'zurueck', 'schub', 'hilfe', 'pause']) spiel[n] = Math.max(0, spiel[n] - dt);
 
   // Nachschub vom Anfang der Strecke
   while (spiel.rest > 0 && (!k.length || k[0].s >= D)) {
@@ -357,6 +357,7 @@ function schritt(dt) {
   if (spiel.anlauf) v = 330;
   else if (kopf > .85) v *= .65;
   else if (kopf < .2) v *= 2.5;
+  if (spiel.schub && !spiel.anlauf) v += kopf > .85 ? 55 : 120; // Fehlschuss: einmal kurz von hinten nachschieben
   if (spiel.lupe) v *= .3;
   if (spiel.zurueck) v = -110;
   else if (k.length) { // ist der hinterste Abschnitt ganz außer Sicht, rollt er zügig nach
@@ -417,7 +418,7 @@ function schritt(dt) {
         fertig = true; break;
       }
     }
-    if (!fertig && (q.x < -D || q.x > B + D || q.y < -D || q.y > H + D)) { fertig = true; spiel.serie = 0; }
+    if (!fertig && (q.x < -D || q.x > B + D || q.y < -D || q.y > H + D)) { fertig = true; spiel.serie = 0; spiel.schub = .6; }
     if (fertig) spiel.schuesse.splice(n, 1);
   }
   spiel.jetzt = farbeDerKette(spiel.jetzt); spiel.dann = farbeDerKette(spiel.dann);
