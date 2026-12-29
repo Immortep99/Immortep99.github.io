@@ -10,7 +10,9 @@
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#120c07;color:#f1e4c6;font:16px/1.4 "Palatino Linotype","Book Antiqua",Georgia,serif;user-select:none;-webkit-user-select:none}
-#leiste{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:8px 12px;min-height:52px}
+#leiste{flex:none;height:56px;overflow:hidden;display:flex;align-items:center;gap:4px 18px;padding:8px 12px;min-height:52px}
+#hInfo{flex:1;min-width:0;font-size:14px;line-height:18px;max-height:36px;overflow:hidden}
+@media(max-width:560px){#leiste{gap:4px 10px;padding:4px 8px}#hInfo{font-size:12px;line-height:16px;max-height:48px}#leiste button{padding:6px 8px;font-size:13px}}
 #leiste b{color:#e0b45c}
 #leiste .rechts{margin-left:auto;display:flex;gap:8px}
 #buehne{flex:1;min-height:0;position:relative}
@@ -28,7 +30,7 @@ h2{font-size:34px;line-height:1.1}
 .wahl small,.spalte small{display:block;font-weight:400;font-size:13px;opacity:.75}
 .spalte{display:flex;flex-direction:column;gap:12px;width:min(300px,80vw)}
 .leise{color:#b7a27c;font-size:14px}
-#kraefte{min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 8px;font-weight:700;color:#e0b45c;white-space:pre-wrap}
+#kraefte{flex:none;height:44px;overflow:hidden;font-size:14px;line-height:18px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 8px;font-weight:700;color:#e0b45c;white-space:pre-wrap}
 input{font:inherit;color:#fff;background:#1c140c;border:2px solid #6b5230;border-radius:10px;padding:9px 12px;width:min(300px,100%);text-transform:uppercase;user-select:text;-webkit-user-select:text}
 table{border-collapse:collapse;font-size:14px}
 th,td{padding:5px 8px;border-bottom:1px solid #6b5230;text-align:right;white-space:nowrap}
@@ -492,10 +494,17 @@ const massstab = () => Math.max(.4, sicht.s * sicht.dpr);
 const nest = () => spiel.strecke.nester[spiel.nest || 0];
 function oval(x, y, rx, ry, farbe, w = 0) { g.fillStyle = farbe; g.beginPath(); g.ellipse(x, y, rx, ry, w, 0, 7); g.fill(); }
 function form(farbe, punkte) { g.fillStyle = farbe; g.beginPath(); punkte.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); }
+const lichter = {};
 function schein(x, y, r, farbe) {
-  const v = g.createRadialGradient(x, y, 0, x, y, r);
-  v.addColorStop(0, farbe); v.addColorStop(1, 'transparent');
-  g.fillStyle = v; g.fillRect(x - r, y - r, r * 2, r * 2);
+  const m = /^rgba\((.*),\s*([\d.]+)\)$/.exec(farbe), grund_ = m ? 'rgb(' + m[1] + ')' : farbe, staerke = m ? Math.max(0, Math.min(1, +m[2])) : 1;
+  let bild = lichter[grund_];
+  if (!bild) bild = lichter[grund_] = leinwand(128, 128, 1, () => {
+    const v = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    v.addColorStop(0, grund_); v.addColorStop(1, grund_.startsWith('#') ? grund_ + '00' : grund_.replace('rgb(', 'rgba(').replace(')', ',0)'));
+    g.fillStyle = v; g.fillRect(0, 0, 128, 128);
+  });
+  const vorher = g.globalAlpha;
+  g.globalAlpha = vorher * staerke; g.drawImage(bild, x - r, y - r, r * 2, r * 2); g.globalAlpha = vorher;
 }
 
 // Kugeln aus poliertem Stein mit eingeritzter Rune (Rune je Farbe, auch ohne Farbsehen lesbar)
@@ -518,30 +527,37 @@ function steinkugel(c) {
     for (let i = 0; i < 46; i++) { const w = z() * 7, a = Math.sqrt(z()) * (R - 2); oval(R + Math.cos(w) * a, R + Math.sin(w) * a, .5 + z(), .5 + z(), z() < .5 ? 'rgba(0,0,0,.25)' : 'rgba(255,240,200,.18)'); }
   }));
 }
-function murmel(x, y, c, r = R, extra = null, rollen = null) {
-  g.drawImage(steinkugel(c), x - r, y - r, r * 2, r * 2);
-  g.save(); g.translate(x, y);
-  if (extra) {
-    if (sicht.hoch) g.rotate(-Math.PI / 2);
-    schein(0, 0, r * 1.5, 'rgba(255,214,110,.55)');
-    oval(0, 0, r * .66, r * .66, '#f4cf6a'); g.strokeStyle = '#4a2c0c'; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = '#241205'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold ' + r * .95 + 'px "Segoe UI Symbol",serif'; g.fillText(ZEICHEN[extra], 0, 1);
-  } else if (c >= 0) {
-    g.beginPath(); g.arc(0, 0, r - 2, 0, 7); g.clip();
-    g.scale(r / R, r / R);
-    if (rollen) { // die Rune wandert über die Kugel, so sieht sie aus, als würde sie rollen
-      g.rotate(rollen[0]);
-      const w = rollen[1];
-      g.translate(Math.sin(w) * R * .85, 0); g.scale(Math.max(.12, Math.abs(Math.cos(w))), 1);
-      if (Math.cos(w) < 0) g.globalAlpha = 0;
-    } else if (sicht.hoch) g.rotate(-Math.PI / 2);
-    g.lineCap = g.lineJoin = 'round';
-    for (const [farbe, breit, v] of [['rgba(255,240,200,.45)', 2.6, 1], ['rgba(25,12,4,.8)', 2.6, 0]]) {
-      g.strokeStyle = farbe; g.lineWidth = breit;
-      for (const zug of RUNEN[c]) { g.beginPath(); zug.forEach(([px, py], i) => i ? g.lineTo(px + v, py + v) : g.moveTo(px + v, py + v)); g.stroke(); }
-    }
+const PHASEN = 64;
+function rune(c, phase) { // phase null = Rune mittig
+  g.save(); g.translate(R, R); g.beginPath(); g.arc(0, 0, R - 2, 0, 7); g.clip();
+  if (phase !== null) {
+    const w = phase / PHASEN * Math.PI * 2;
+    if (Math.cos(w) <= 0) { g.restore(); return; }
+    g.translate(Math.sin(w) * R * .85, 0); g.scale(Math.max(.12, Math.cos(w)), 1);
+  }
+  g.lineCap = g.lineJoin = 'round';
+  for (const [farbe, breit, v] of [['rgba(255,240,200,.45)', 2.6, 1], ['rgba(25,12,4,.8)', 2.6, 0]]) {
+    g.strokeStyle = farbe; g.lineWidth = breit;
+    for (const zug of RUNEN[c]) { g.beginPath(); zug.forEach(([px, py], i) => i ? g.lineTo(px + v, py + v) : g.moveTo(px + v, py + v)); g.stroke(); }
   }
   g.restore();
+}
+function kugelbild(c, phase, extra) {
+  const name = c + '/' + phase + '/' + extra;
+  return kugeln[name] || (kugeln[name] = leinwand(D, D, massstab() * 1.2, () => {
+    g.drawImage(steinkugel(c), 0, 0, D, D);
+    if (extra) {
+      oval(R, R, R * .66, R * .66, '#f4cf6a'); g.strokeStyle = '#4a2c0c'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#241205'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold ' + R * .95 + 'px "Segoe UI Symbol",serif'; g.fillText(ZEICHEN[extra], R, R + 1);
+    } else if (c >= 0) rune(c, phase);
+  }));
+}
+function murmel(x, y, c, r = R, extra = null, rollen = null) {
+  let phase = null, dreh = sicht.hoch ? -Math.PI / 2 : 0;
+  if (rollen && !extra) { dreh = rollen[0]; phase = Math.floor((rollen[1] / (Math.PI * 2) % 1 + 1) % 1 * PHASEN); }
+  if (extra) schein(x, y, r * 1.5, 'rgba(255,214,110,.55)');
+  if (!dreh) return g.drawImage(kugelbild(c, phase, extra), x - r, y - r, r * 2, r * 2);
+  g.save(); g.translate(x, y); g.rotate(dreh); g.drawImage(kugelbild(c, phase, extra), -r, -r, r * 2, r * 2); g.restore();
 }
 
 // ───── Die Ruine (wird je Karte einmal gemalt) ─────
@@ -691,9 +707,11 @@ function zeichnen(t = performance.now() / 1000) {
     const drauf = i === sockelUnterZeiger();
     schein(nx, ny, drauf ? 95 : 70, 'rgba(90,220,255,' + (drauf ? .65 : .28 + .14 * Math.sin(t * 4)) + ')');
   });
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath();
+  for (const m of k) if (m.s > 0) { const [x, y] = ort(m.s); g.moveTo(x + 3 + R - 1, y + 5); g.ellipse(x + 3, y + 5, R - 1, R - 3, 0, 0, 7); }
+  g.fill();
   for (const m of k) if (m.s > 0) {
     const [x, y] = ort(m.s), [vx, vy] = ort(m.s + 4);
-    oval(x + 3, y + 5, R - 1, R - 3, 'rgba(0,0,0,.5)');
     murmel(x, y, m.c, R, m.extra, [Math.atan2(vy - y, vx - x), m.s / R]);
   }
 
