@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I6trYEJG8oA6xz4lS8BsFOvUzh0WMWDrPDtfamb2kLI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8MjjJ2QsKVDvJI+FzeCwJiEkBQcrldnFQEAwNSNXkJ8='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Drill Me to the Core</title>
 <meta name="description" content="Bohr dich endlos in die Tiefe, sammle Erze und Kristalle, bau deinen Bohrer aus und spring zum nächsten Planeten. Direkt im Browser.">
@@ -19,6 +19,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 b,strong,.zahl{font-variant-numeric:tabular-nums}
 .geld::before{content:"";display:inline-block;width:.78em;height:.78em;margin-right:.3em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0 0 18%,var(--gold) 20% 62%,#b87d08 64%);vertical-align:-.06em}
 .kern::before{content:"";display:inline-block;width:.62em;height:.86em;margin-right:.32em;background:linear-gradient(115deg,#d9fff2 0 45%,var(--kern) 46%);clip-path:polygon(50% 0,100% 30%,100% 70%,50% 100%,0 70%,0 30%);vertical-align:-.08em}
+.staub::before{content:"";display:inline-block;width:.9em;height:.9em;margin-right:.3em;background:#c9a6ff;clip-path:polygon(50% 0,61% 36%,100% 50%,61% 64%,50% 100%,39% 64%,0 50%,39% 36%);vertical-align:-.1em}
 /* Anzeige während der Fahrt */
 #hud{position:fixed;inset:0;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:opacity .25s}
 #hud.aus{opacity:0}
@@ -48,6 +49,8 @@ b,strong,.zahl{font-variant-numeric:tabular-nums}
 .kopf{display:flex;align-items:center;gap:12px;padding:16px 20px 10px}
 .kopf .geld,.kopf .kern{font:700 32px/1 var(--schrift)}.kopf .geld{color:var(--gold)}.kopf .kern{color:var(--kern);font-size:24px}
 #tonknopf{margin-left:auto;padding:8px 12px;border-radius:8px;background:var(--tafel2);font-size:14px}
+#planet{margin:0 20px 8px;font-size:14px;line-height:1.25;color:var(--leise)}#planet b{color:var(--text)}
+#alles{display:flex;gap:6px;padding:6px 20px 0}#alles button{flex:1;padding:9px;border-radius:8px;background:var(--tafel2);font-size:15px;font-weight:600}#alles button:hover{background:#3d2827}#auto[aria-pressed=true]{background:#1d4a3e;color:#c9ffee}
 #ergebnis{margin:0 20px 10px;padding:10px 14px;border-radius:8px;background:var(--tafel2);font-size:15px}
 #ergebnis b{font-size:17px}#ergebnis p{margin:2px 0 0;color:var(--leise)}
 #ergebnis.schlecht{background:#5a1a17}#ergebnis.schlecht p{color:#ffd3c8}
@@ -65,6 +68,7 @@ b,strong,.zahl{font-variant-numeric:tabular-nums}
 .kauf.neu .wert{animation:neu .35s}@keyframes neu{0%{transform:scale(1.05);color:#fff}}
 #sprung{margin:0 20px 10px;padding:10px 14px;border-radius:8px;border:2px solid #2f6b5b;font-size:15px}
 #sprung .zeile{display:flex;justify-content:space-between;gap:10px}#sprung .leiste{height:8px;margin-top:7px;border-radius:4px;background:#1a0f10;overflow:hidden}#sprung .leiste i{display:block;height:100%;background:var(--kern);transform-origin:0 50%}
+#sprung .nova{margin-top:8px;padding-top:7px;border-top:1px solid var(--rand)}#sprung .nova .leiste i{background:#c9a6ff}#sprung #novaknopf{background:#c9a6ff;color:#1d0d38}.kauf.geht.st .preis{background:#c9a6ff;color:#1d0d38}.kauf.geht.st .preis::before{background:#1d0d38}.kopf .staub{font:700 24px/1 var(--schrift);color:#c9a6ff}.balken span{white-space:nowrap}#bHitze.voll{box-shadow:0 0 0 2px #fff3b0,0 0 22px #ff7a1a}
 #sprung button{width:100%;margin-top:8px;padding:11px;border-radius:7px;background:var(--kern);color:#04261c;font-weight:700}
 #los{margin:0 20px max(18px,env(safe-area-inset-bottom));padding:15px;border-radius:9px;background:var(--rot);font:700 26px/1 var(--schrift);letter-spacing:.01em;box-shadow:0 4px 0 #8f1f16}#los:hover{background:#ff5b3e}#los:active{transform:translateY(3px);box-shadow:0 1px 0 #8f1f16}
 #fuss{position:fixed;left:max(3vw,10px);padding:4px 14px;border-radius:8px;background:rgba(20,12,13,.78);bottom:max(14px,env(safe-area-inset-bottom));font-size:14px;color:var(--leise);display:flex;align-items:center;gap:18px}#fuss a,#fuss button{color:var(--leise);padding:6px 0;text-decoration:underline;text-underline-offset:3px}
@@ -72,7 +76,7 @@ b,strong,.zahl{font-variant-numeric:tabular-nums}
 dialog{max-width:min(440px,92vw);padding:24px;border:0;border-radius:12px;background:var(--tafel);color:var(--text);box-shadow:0 20px 70px #000}dialog::backdrop{background:rgba(8,3,4,.72)}
 dialog h2{margin:0 0 8px;font:700 32px/1 var(--schrift)}dialog p{margin:0 0 12px}dialog div{display:flex;gap:10px;margin-top:18px}dialog div button{flex:1;padding:13px;border-radius:8px;background:var(--tafel2);font-weight:600}dialog .ja{background:var(--kern);color:#04261c}dialog .weg{background:var(--rot)}
 #blende{position:fixed;inset:0;background:#0a060a;opacity:0;pointer-events:none;transition:opacity .28s}#blende.zu{opacity:1}
-@media(max-width:860px){#titel{width:auto;top:max(2.5vh,14px);font-size:min(13vw,8.4vh)}#werkstatt{width:auto;left:0;top:33vh;border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5)}#werkstatt.aus{transform:translateY(105%)}#fuss{display:none}#ansage.links{right:0;top:20vh}.kopf{padding:14px 16px 8px}#liste{padding:10px 16px}#ergebnis,#sprung{margin:0 16px 8px;padding:8px 12px}#reiter{padding:0 16px}#los{margin:0 16px max(14px,env(safe-area-inset-bottom));padding:14px}.balken{width:35vw}#tiefe{left:54%}}
+@media(max-width:860px){#titel{width:auto;top:max(2.5vh,14px);font-size:min(13vw,8.4vh)}#werkstatt{width:auto;left:0;top:33vh;border-radius:16px 16px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5)}#werkstatt.aus{transform:translateY(105%)}#fuss{display:none}#ansage.links{right:0;top:20vh}.kopf{padding:14px 16px 8px}#liste{padding:10px 16px}#ergebnis,#sprung{margin:0 16px 8px;padding:8px 12px}#reiter,#alles{padding-left:16px;padding-right:16px}#planet{margin:0 16px 6px}#los{margin:0 16px max(14px,env(safe-area-inset-bottom));padding:14px}.balken{width:35vw}#tiefe{left:54%}}
 @media(max-width:860px) and (max-height:520px){#werkstatt{top:0;left:40vw;border-radius:0}#titel{width:38vw;font-size:8vw}}
 @media(pointer:coarse){#heim small{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}#ansage.da{animation:ansage 2.4s step-end both!important}}
@@ -83,6 +87,7 @@ dialog h2{margin:0 0 8px;font:700 32px/1 var(--schrift)}dialog p{margin:0 0 12px
 <div id="hud" class="aus">
  <div class="balken" id="bSprit" style="--f:linear-gradient(#45e0b6,#128a6c)"><i></i><span>Sprit <b></b></span></div>
  <div class="balken" id="bLeben" style="--f:linear-gradient(#ff6a55,#c0261c)"><i></i><span>Leben <b></b></span></div>
+ <div class="balken" id="bHitze" hidden style="--f:linear-gradient(#ffe27a,#ff6a10)"><i></i><span>Kernhitze <b></b></span></div>
  <div id="tiefe"><b></b><span></span></div>
  <div id="ladung"><b class="geld"></b><span>Ladung</span></div>
  <div id="hinweis" hidden></div>
@@ -92,10 +97,12 @@ dialog h2{margin:0 0 8px;font:700 32px/1 var(--schrift)}dialog p{margin:0 0 12px
 <h1 id="titel">Drill me to the <em>core</em></h1>
 <div id="fuss"><a href="../playtests/">Alle Spiele</a><span id="statistik"></span><button id="reset">Spielstand löschen</button></div>
 <section id="werkstatt" aria-label="Werkstatt">
- <div class="kopf"><span class="geld zahl" id="geld"></span><span class="kern zahl" id="splitter" hidden></span><button id="tonknopf"></button></div>
+ <div class="kopf"><span class="geld zahl" id="geld"></span><span class="kern zahl" id="splitter" hidden></span><span class="staub zahl" id="staub" hidden></span><button id="tonknopf"></button></div>
+ <div id="planet" hidden></div>
  <div id="ergebnis" hidden></div>
  <div id="sprung"></div>
- <div id="reiter" role="tablist" hidden><button role="tab" data-r="werk">Werkstatt</button><button role="tab" data-r="labor">Kernlabor</button></div>
+ <div id="reiter" role="tablist" hidden><button role="tab" data-r="werk">Werkstatt</button><button role="tab" data-r="labor">Kernlabor</button><button role="tab" data-r="stern">Sternwarte</button></div>
+ <div id="alles" hidden><button id="kaufalles">Alles kaufen</button><button id="auto"></button></div>
  <div id="liste"></div>
  <button id="los">Losbohren</button>
 </section>
@@ -133,6 +140,17 @@ const ERZE = [ // Tiefe mit der größten Häufigkeit, Streuung, Wert
   { name: 'Turmalin', t: 470, s: 95, w: 2e4, f: ['#ff4fae', '#ffd0ea', '#9c1463'], form: 'raute' },
   { name: 'Kernkristall', t: 600, s: 120, w: 5.5e4, f: ['#fff3b8', '#ffffff', '#e09a20'], form: 'nadeln' },
 ];
+// Jeder Planet hat eine Eigenart. haerte: Zuschlag auf alle Blöcke, wert: Funde, erz/truhen: Häufigkeit, lava: true = doppelt so viel
+const PLANETEN = [
+  { name: 'Heimatplanet', info: 'Keine Besonderheiten' },
+  { name: 'Kristallmond', info: '50 % mehr Erz', erz: 1.5 },
+  { name: 'Eisenriese', info: 'Blöcke 1 härter, Funde 60 % wertvoller', haerte: 1, wert: 1.6 },
+  { name: 'Glutwelt', info: 'Doppelt so viel Lava, Funde 50 % wertvoller', lava: true, wert: 1.5 },
+  { name: 'Schatzwelt', info: 'Viermal so viele Truhen, 20 % weniger Erz', truhen: 4, erz: .8 },
+  { name: 'Nebelwelt', info: 'Kürzere Sicht, Funde 70 % wertvoller', sicht: -1.2, wert: 1.7 },
+  { name: 'Sturmwelt', info: '30 % mehr Tempo, Druck wirkt doppelt', tempo: 1.3, druck: 2 },
+];
+const planet = S => S.prestige || S.stern ? PLANETEN[1 + (S.prestige + S.stern * 3 + 5) % 6] : PLANETEN[0];
 const PRESTIGE_AB = 100, PRESTIGE_MEHR = 50;
 const schichtNr = t => { if (t >= ENDE) return 11 + Math.floor((t - ENDE) / DICKE); let i = 0; while (i < 11 && SCHICHTEN[i + 1].ab <= t) i++; return i; };
 const HYPER = {};
@@ -162,9 +180,25 @@ const LABOR = [
   { id: 'reserve', name: 'Reservetank', info: 'Größerer Tank', ab: 1, plus: 1, max: 0, zeig: n => `+${n * 15} %` },
   { id: 'panzer', name: 'Kernpanzer', info: 'Hülle hält tiefer', ab: 2, plus: 1, max: 0, zeig: n => `+${n * 10} %` },
   { id: 'werk', name: 'Werksausstattung', info: 'Alles startet nach dem Kernsprung höher', ab: 3, plus: 3, max: 6, zeig: n => `Stufe ${n}` },
+  { id: 'hitze', name: 'Hitzeschild', info: 'Weniger Lavaschaden. Ab 100 % lädt Lava die Kernschmelze', ab: 1, plus: .5, max: 10, zeig: n => `−${n * 10} %` },
+  { id: 'magnet', name: 'Erzmagnet', info: 'Zieht Erz aus Nachbarblöcken mit', ab: 2, plus: 2, max: 5, zeig: n => `${n * 20} % Chance` },
+  { id: 'bergung', name: 'Bergungskapsel', info: 'Rettet mehr Ladung, wenn die Hülle bricht', ab: 2, plus: 2, max: 4, zeig: n => `${50 + n * 10} %` },
 ];
-const upPreis = (u, n) => Math.ceil(u.ab * u.mal ** n);
-const labPreis = (l, n) => l.ab + l.plus * n;
+// Sternwarte: bleibt auch nach einer Supernova, kostet Sternenstaub
+const STERNE = [
+  { id: 'glanz', name: 'Sternenglanz', info: 'Vervielfacht jedes Gehalt', ab: 1, plus: 1, max: 0, zeig: n => '×' + zahl(3 ** n) },
+  { id: 'licht', name: 'Lichtantrieb', info: 'Schneller, und das Höchsttempo steigt', ab: 1, plus: 1, max: 6, zeig: n => `+${n * 25} %, max. ×${TEMPO_MAX + 2 * n}` },
+  { id: 'erbe', name: 'Laborgedächtnis', info: 'Laborstufen überstehen die Supernova', ab: 2, plus: 1, max: 5, zeig: n => `${n * 20} %` },
+  { id: 'wucht', name: 'Urbohrer', info: 'Alle Blöcke sind dauerhaft weicher', ab: 2, plus: 2, max: 0, zeig: n => `−${n} Härte` },
+  { id: 'kurz', name: 'Abkürzung', info: 'Kernsprünge gehen in geringerer Tiefe', ab: 2, plus: 1, max: 5, zeig: n => `−${n * 6} %` },
+  { id: 'feld', name: 'Schwerkraftfeld', info: 'Der Erzmagnet reicht weiter', ab: 3, plus: 3, max: 2, zeig: n => `${1 + n} ${n ? 'Felder' : 'Feld'}` },
+  { id: 'reaktor', name: 'Schmelzreaktor', info: 'Die Kernschmelze hält länger', ab: 2, plus: 2, max: 5, zeig: n => `${6 + n} s` },
+];
+const TEMPO_MAX = 12, singularAb = S => 35 + 10 * Math.min(6, S.stern); // so viele Lavablöcke in einer Kernschmelze lösen die Singularität aus, einmal je Planet
+// Gleicht die Gehaltssprünge aus: Jeder Planet und jedes System hat teurere Teile
+const teuer = S => 1.6 ** S.prestige * 3 ** S.stern;
+const upPreis = (u, n, S) => Math.ceil(u.ab * u.mal ** n * (S ? teuer(S) : 1));
+const labPreis = (l, n) => l.ab + Math.floor(l.plus * n);
 const komma = (z, n = 2) => z >= 1000 ? zahl(z) : z.toFixed(n).replace('.', ',');
 const knapp = z => komma(z, 1).replace(',0', '');
 const EINH = ['', '', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.'];
@@ -175,25 +209,43 @@ function zahl(z) {
 }
 
 const leereStufen = n => Object.fromEntries(UPGRADES.map(u => [u.id, n]));
-const neuStand = () => ({ v: 1, geld: 0, st: leereStufen(0), rekord: 0, tiefste: 0, prestige: 0, faktor: 1, splitter: 0, kern: Object.fromEntries(LABOR.map(l => [l.id, 0])), fahrten: 0, verdient: 0, offen: 0, ton: 1, hilfe: 0 });
+const neuStand = () => ({ v: 1, geld: 0, st: leereStufen(0), rekord: 0, tiefste: 0, prestige: 0, faktor: 1, splitter: 0, stern: 0, staub: 0, dunkel: 0, singular: 0, auto: 0, nova: Object.fromEntries(STERNE.map(l => [l.id, 0])), kern: Object.fromEntries(LABOR.map(l => [l.id, 0])), fahrten: 0, verdient: 0, offen: 0, ton: 1, hilfe: 0 });
 function werte(S) {
-  const s = S.st, k = S.kern, u = Object.fromEntries(UPGRADES.map(u => [u.id, u.wert(s[u.id])]));
+  const s = S.st, k = S.kern, v = S.nova, P = planet(S), u = Object.fromEntries(UPGRADES.map(u => [u.id, u.wert(s[u.id])]));
   const huelle = Math.round(u.huelle * (1 + .1 * k.panzer));
-  return { bohrer: u.bohrer, tank: Math.round(u.tank * (1 + .15 * k.reserve)), gewinn: u.gewinn * S.faktor, huelle, leben: u.leben, sicht: u.sicht, kanister: kanister(S.prestige),
-    tempo: Math.min(12, u.motor * (1 + .15 * k.turbo) * 1.08 ** S.prestige), erz: 1 + .1 * k.spuernase, start: Math.floor(Math.min(S.rekord * .1 * k.schacht, huelle * .9)) };
+  return { planet: P, haerte: P.haerte || 0, lava: Math.max(0, 10 - k.hitze) / 10, magnet: k.magnet * .2, feld: 1 + v.feld, bergung: .5 + .1 * k.bergung, schmelze: 6 + v.reaktor, singular: S.singular ? 0 : singularAb(S), druck: P.druck || 1,
+    bohrer: u.bohrer + v.wucht, tank: Math.round(u.tank * (1 + .15 * k.reserve)), gewinn: u.gewinn * S.faktor * 3 ** v.glanz * (P.wert || 1), huelle, leben: u.leben, sicht: Math.max(1.9, u.sicht + (P.sicht || 0)), kanister: kanister(S.prestige),
+    tempo: Math.min(TEMPO_MAX + 2 * v.licht, u.motor * (1 + .15 * k.turbo) * (1 + .25 * v.licht) * 1.08 ** S.prestige * (P.tempo || 1)), erz: (1 + .1 * k.spuernase) * (P.erz || 1), start: Math.floor(Math.min(S.rekord * .1 * k.schacht, huelle * .9)) };
 }
 // Sprit im Kanister: 6, nach dem ersten Kernsprung 8, danach immer kleinere Zuwächse und nie über 9,5.
 // Ab etwa 11 bekäme man mehr Sprit, als der Weg zum nächsten Kanister kostet, die Fahrt wäre endlos (test/kanister.mjs).
 const kanister = p => 6 + 3.5 * p / (p + .75);
-const prestigeAb = S => PRESTIGE_AB + PRESTIGE_MEHR * S.prestige;
+const prestigeAb = (S, mehr = 0) => Math.round((PRESTIGE_AB + PRESTIGE_MEHR * (S.prestige + mehr)) * (1 - .06 * S.nova.kurz));
+// Wer tiefer kommt als nötig, überspringt Planeten: So holt die Schwierigkeit einen zu starken Bohrer wieder ein
+const sprungWeite = S => { let n = 0; while (n < 200 && S.rekord >= prestigeAb(S, n)) n++; return n; };
 const prestigeFaktor = t => 1 + .5 * (t / 100) ** .9;
-const prestigeSplitter = t => Math.floor(3 * (t / 100) ** 1.15);
+const sprungFaktor = S => prestigeFaktor(S.rekord) * 1.25 ** Math.max(0, sprungWeite(S) - 1); // jeder übersprungene Planet bringt 25 % extra
+const prestigeSplitter = S => (Math.floor(3 * (S.rekord / 100) ** 1.15) + 2 * Math.max(0, sprungWeite(S) - 1)) * (S.singular ? 2 : 1);
 function kernsprung(S) {
-  if (S.rekord < prestigeAb(S)) return false;
-  S.faktor *= prestigeFaktor(S.rekord); S.splitter += prestigeSplitter(S.rekord); S.prestige++;
+  const n = sprungWeite(S); if (!n) return false;
+  S.splitter += prestigeSplitter(S); S.faktor *= sprungFaktor(S); S.prestige += n; S.singular = 0;
   S.geld = 0; S.rekord = 0; S.st = leereStufen(S.kern.werk); return true;
 }
-function kaufe(S, u) { const n = S.st[u.id], p = upPreis(u, n); if ((u.max && n >= u.max) || S.geld < p) return false; S.geld -= p; S.st[u.id]++; return true; }
+// Supernova: setzt auch Kernsprünge, Gehalt und Labor zurück, dafür gibt es Sternenstaub
+const novaAb = S => 8 + 2 * Math.min(6, S.stern);
+const novaStaub = S => Math.floor(.45 * S.prestige ** 1.3) + S.dunkel;
+function supernova(S) {
+  if (S.prestige < novaAb(S)) return false;
+  S.staub += novaStaub(S); S.stern++; S.dunkel = S.singular = S.prestige = S.splitter = S.geld = S.rekord = 0; S.faktor = 1;
+  for (const l of LABOR) S.kern[l.id] = Math.floor(S.kern[l.id] * .2 * S.nova.erbe + 1e-9);
+  S.st = leereStufen(S.kern.werk); return true;
+}
+function kaufeStern(S, l) { const n = S.nova[l.id], p = labPreis(l, n); if ((l.max && n >= l.max) || S.staub < p) return false; S.staub -= p; S.nova[l.id]++; return true; }
+// Kauft immer das Billigste, bis das Geld nicht mehr reicht. Gibt die Zahl der Käufe zurück
+function kaufeAlles(S, L = UPGRADES, preis = u => u.max && S.st[u.id] >= u.max ? Infinity : upPreis(u, S.st[u.id], S), tu = kaufe) {
+  let n = 0; while (n < 3000) { const u = L.reduce((a, b) => preis(b) < preis(a) ? b : a); if (preis(u) === Infinity || !tu(S, u)) break; n++; } return n;
+}
+function kaufe(S, u) { const n = S.st[u.id], p = upPreis(u, n, S); if ((u.max && n >= u.max) || S.geld < p) return false; S.geld -= p; S.st[u.id]++; return true; }
 function forsche(S, l) { const n = S.kern[l.id], p = labPreis(l, n); if ((l.max && n >= l.max) || S.splitter < p) return false; S.splitter -= p; S.kern[l.id]++; if (l.id === 'werk') for (const u of UPGRADES) S.st[u.id] = Math.max(S.st[u.id], S.kern.werk); return true; }
 
 // Endlose Welt und eine Fahrt darin. Reine Logik, läuft auch in Node (test/balance.mjs).
@@ -205,7 +257,7 @@ function rausch(s, x, y) { const a = Math.floor(x), b = Math.floor(y), g = t => 
 class Fahrt {
   constructor(S, saat) {
     this.W = werte(S); this.saat = saat | 0; this.c = new Map(); this.weg = new Set(); this.gesehen = new Set(); this.ev = [];
-    this.sprit = this.W.tank; this.lp = this.W.leben; this.ladung = 0; this.funde = {}; this.tief = 0; this.t = 0; this.ende = ''; this.schadenT = 9; this.warte = 0; this.bloecke = 0;
+    this.sprit = this.W.tank; this.lp = this.W.leben; this.ladung = 0; this.funde = {}; this.tief = 0; this.t = 0; this.ende = ''; this.schadenT = 9; this.warte = 0; this.bloecke = 0; this.hitze = 0; this.schmelze = 0; this.geschmolzen = false; this.lavaZahl = 0; this.genommen = new Set();
     this.start = this.W.start; this.x = 0; this.y = this.start - 1; this.dir = 'd'; this.zug = null; this.tief = this.start; this.schau();
   }
   get zt() { const t = this.zug.t; return t * .35 + t * t * (3 - 2 * t) * .65; } // Anfahren und Einrasten: jeder Block ist als Schritt zu sehen
@@ -222,12 +274,12 @@ class Fahrt {
     const s = this.saat, d = y + 1;
     if (d > 14 && rausch(s + 7, x / 5.5, y / 3) > .87) return null;
     const i = schichtNr(Math.max(1, d + (rausch(s + 1, x / 6, y / 6) - .5) * 9)), n = rausch(s + 2, x / 3.2, y / 2.6);
-    const a = n > .74 ? 1 : n < .24 && i ? -1 : 0, z = { s: i, h: schicht(i).h + a, a, e: -1, x: '' };
+    const a = n > .74 ? 1 : n < .24 && i ? -1 : 0, z = { s: i, h: schicht(i).h + a + this.W.haerte, a, e: -1, x: '' };
     if (Math.abs(x) + d < 3) return z;
     const r = hasch(s + 3, x, y);
-    if (r < .006) z.x = 's'; else if (r < .010 && d > 20) z.x = 'r'; else if (r < .0125 && d > 8) z.x = 't';
-    else if (d > 70 && rausch(s + 5, x / 3, y / 2.4) > .82) z.x = 'l';
-    else if (hasch(s + 4, x, y) < (rausch(s + 6, x / 2.5, y / 2.5) > .6 ? .27 : .085) * this.W.erz) z.e = this.erz(d, hasch(s + 8, x, y));
+    if (r < .006) z.x = 's'; else if (r < .010 && d > 20) z.x = 'r'; else if (r < .010 + .0025 * (this.W.planet.truhen || 1) && d > 8) z.x = 't';
+    else if (d > 70 && rausch(s + 5, x / 3, y / 2.4) > (this.W.planet.lava ? .75 : .82)) z.x = 'l';
+    else if (hasch(s + 4, x, y) < (rausch(s + 6, x / 2.5, y / 2.5) > .6 ? .27 : .085) * this.W.erz && !this.genommen.has(KEY(x, y))) z.e = this.erz(d, hasch(s + 8, x, y));
     return z;
   }
   erz(d, r) {
@@ -242,6 +294,7 @@ class Fahrt {
   beginne(dir) {
     this.dir = dir; const x = this.x + RX[dir], y = this.y + RY[dir]; if (y < -1) return false;
     const z = this.zelle(x, y);
+    if (this.schmelze > 0) { this.zug = { t: 0, v: 14 + this.W.tempo, z, k: 1 }; return true; } // Kernschmelze: alles verdampft, kein Sprit
     if (!z) { this.zug = { t: 0, v: 9 * Math.min(4, this.W.tempo ** .7), z: null }; return true; }
     if (this.sprit <= 0) return false;
     const k = this.kosten(z); this.sprit = Math.max(0, this.sprit - k);
@@ -250,30 +303,40 @@ class Fahrt {
   schritt(dt, dir, weiter) { // dir: ein einzelner Schritt, weiter: Richtung, solange gehalten wird
     if (this.ende) return; this.t += dt; this.schadenT += dt;
     for (let rest = dt; rest > 0;) {
-      if (!this.zug) { const r = dir || weiter; dir = null; if (!r || !this.beginne(r)) break; }
+      if (!this.zug) { let r = dir || weiter; if (this.schmelze > 0 && (!r || r === 'u')) r = 'd'; dir = null; if (!r || !this.beginne(r)) break; }
       const zu = this.zug, b = (1 - zu.t) / zu.v; if (b > rest) { zu.t += zu.v * rest; break; }
-      rest -= b; this.zug = null; this.x += RX[this.dir]; this.y += RY[this.dir]; if (zu.z) this.oeffne(zu.z); else this.melde('feld'); this.schau();
+      rest -= b; this.zug = null; this.x += RX[this.dir]; this.y += RY[this.dir]; if (zu.z) this.oeffne(zu.z); else if (this.schmelze <= 0) this.melde('feld'); if (this.schmelze > 0) for (const q of [-1, 1]) this.oeffneBei(this.x + (RY[this.dir] ? q : 0), this.y + (RX[this.dir] ? q : 0)); else if (this.W.magnet) this.ziehe(); this.schau();
       const d = this.y + 1; if (d > this.tief) { const alt = schichtNr(this.tief), neu = schichtNr(d); this.tief = d; this.melde('tiefer', d); if (neu > alt) this.melde('schicht', neu); }
       if (this.ende) return;
     }
+    if (this.schmelze > 0) { if ((this.schmelze -= dt) <= 0) { this.schmelze = 0; this.geschmolzen = true; this.warte = 0; this.lp = this.W.leben; this.W.huelle = Math.max(this.W.huelle, this.tief + 40); this.melde('erkaltet'); } return; } // danach hält die verglaste Hülle bis hierher
+    if (this.hitze > 0) this.hitze = Math.max(0, this.hitze - dt * .04);
     const ue = this.py + 1 - this.W.huelle; if (ue > 0) this.schaden(dt * this.druck(ue));
     if (this.sprit <= 0 && !this.zug) { this.warte += dt; if (this.warte > .7 && !this.ende) this.ende = 'leer'; } else this.warte = 0;
   }
-  druck(ue) { return 100 * (this.W.huelle / 25) ** .8 * (.05 + .75 * ue / this.W.huelle); }
-  oeffne(z) {
-    const { x, y } = this, d = y + 1; this.weg.add(KEY(x, y)); this.bloecke++; this.melde('weg', x, y, z);
+  druck(ue) { return 100 * this.W.druck * (this.W.huelle / 25) ** .8 * (.05 + .75 * ue / this.W.huelle); }
+  ziehe() { const r = this.W.feld; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const x = this.x + i, y = this.y + j, k = KEY(x, y), z = this.zelle(x, y); if (!z || z.e < 0 || hasch(this.saat + 11, x, y) >= this.W.magnet) continue;
+    const e = z.e; z.e = -1; this.genommen.add(k); this.funde[e] = (this.funde[e] || 0) + 1; this.verdiene(erzWert(e, y + 1), x, y, ERZE[e].f[1], ERZE[e].name); this.melde('sog', x, y, e); } }
+  oeffneBei(x, y) { const z = this.zelle(x, y); if (z) this.oeffne(z, x, y); }
+  lava(x, y) { // Schaden, mit vollem Hitzeschild stattdessen Hitze für die Kernschmelze
+    this.melde('lava', x, y); if (this.schmelze > 0) { if (++this.lavaZahl >= this.W.singular && this.W.singular && !this.ende) this.ende = 'singular'; return; }
+    if (this.W.lava > 0) return this.schaden(this.W.leben * .2 * this.W.lava); if (this.geschmolzen) return;
+    this.hitze += Math.min(.25, .03 * this.W.tempo); if (this.hitze >= 1) { this.hitze = 1; this.schmelze = this.W.schmelze; this.melde('schmelze', x, y); }
+  }
+  oeffne(z, x = this.x, y = this.y) {
+    const d = y + 1; this.weg.add(KEY(x, y)); this.bloecke++; this.melde('weg', x, y, z);
     if (z.e >= 0) { this.funde[z.e] = (this.funde[z.e] || 0) + 1; this.verdiene(erzWert(z.e, d), x, y, ERZE[z.e].f[1], ERZE[z.e].name); this.melde('erz', x, y, z.e); }
-    if (z.x === 's') { const n = Math.round(this.W.kanister * Math.max(1, schicht(z.s).h - this.W.bohrer) * 10) / 10; this.sprit = Math.min(this.W.tank, this.sprit + n); this.melde('sprit', x, y, n); }
+    if (z.x === 's') { const n = Math.round(this.W.kanister * Math.max(1, schicht(z.s).h + this.W.haerte - this.W.bohrer) * 10) / 10; this.sprit = Math.min(this.W.tank, this.sprit + n); this.melde('sprit', x, y, n); }
     if (z.x === 'r') { this.lp = Math.min(this.W.leben, this.lp + this.W.leben * .35); this.melde('heil', x, y); }
     if (z.x === 't') { const g = this.erz(d, .5); this.verdiene(erzWert(g, d) * 6, x, y, '#ffe27a', 'Truhe'); this.melde('truhe', x, y); }
-    if (z.x === 'l') { this.schaden(this.W.leben * .2); this.melde('lava', x, y); }
+    if (z.x === 'l') this.lava(x, y);
   }
 }
-// Rechnet die Fahrt ab. Bei zerstörter Hülle geht die halbe Ladung verloren.
+// Rechnet die Fahrt ab. Bei zerstörter Hülle geht ein Teil der Ladung verloren, die Singularität verdreifacht sie.
 function abrechnen(S, f) {
-  const n = Math.floor(f.ende === 'kaputt' ? f.ladung / 2 : f.ladung), neu = f.tief > S.rekord;
-  S.geld += n; S.verdient += n; S.rekord = Math.max(S.rekord, f.tief); S.tiefste = Math.max(S.tiefste, f.tief); S.fahrten++; S.offen = 0;
-  return { n, verloren: f.ladung - n, tief: f.tief, neu, funde: f.funde, grund: f.ende };
+  const n = Math.floor(f.ladung * (f.ende === 'kaputt' ? f.W.bergung : f.ende === 'singular' ? 3 : 1)), erste = f.ende === 'singular' && !S.singular, neu = f.tief > S.rekord;
+  S.geld += n; S.verdient += n; S.rekord = Math.max(S.rekord, f.tief); S.tiefste = Math.max(S.tiefste, f.tief); S.fahrten++; S.offen = 0; if (erste) { S.singular = 1; S.dunkel++; }
+  return { n, erste, verloren: f.ladung - n, tief: f.tief, neu, funde: f.funde, grund: f.ende };
 }
 
 // Zeichnet alles selbst: Gesteinstexturen, Erze, Bohrer, Licht, Himmel. Einheit in der Welt: 1 Feld = T Pixel.
@@ -353,14 +416,15 @@ function bohrer(x, S, dreh, spin, f = {}) { // zeigt nach rechts, Ursprung in de
 const HIMMEL = [['#2f6f9f', '#f3b26b', '#24506b', '#1c3a4a', '#6fae3c'], ['#5a2f6b', '#f08a6a', '#4b2852', '#331c3d', '#c0563f'], ['#14504f', '#c6e08a', '#1f5a52', '#123c39', '#2fa88a'], ['#1b2450', '#8f9df0', '#28336b', '#171f45', '#7a7fe0'], ['#6b2a1c', '#ffd27a', '#5e2a1c', '#3f1a12', '#d9a03a'], ['#2b2b33', '#d8d8e6', '#44444f', '#2c2c35', '#b9c2cc']];
 const sx = x => (x - cam.x) * T + B / 2 - cam.ox, sy = y => (y - cam.y) * T + H / 2 - cam.oy;
 function himmel(S) { // alles über der Erdoberfläche, je Planet andere Farben
-  const y0 = sy(-.5), h = HIMMEL[S.prestige % HIMMEL.length]; if (y0 < 0) return; const g = X.createLinearGradient(0, y0 - Math.max(H * .7, 400), 0, y0); g.addColorStop(0, h[0]); g.addColorStop(1, h[1]); X.fillStyle = g; X.fillRect(0, 0, B, y0 + 1);
+  const y0 = sy(-.5), h = HIMMEL[(S.prestige + S.stern * 2) % HIMMEL.length]; if (y0 < 0) return; const g = X.createLinearGradient(0, y0 - Math.max(H * .7, 400), 0, y0); g.addColorStop(0, h[0]); g.addColorStop(1, h[1]); X.fillStyle = g; X.fillRect(0, 0, B, y0 + 1);
   const mx = B * (B > 860 ? .24 : .82) - cam.x * T * .03; X.fillStyle = 'rgba(255,246,220,.22)'; X.beginPath(); X.arc(mx, y0 - T * 3.1, T * .82, 0, 7); X.fill(); X.fillStyle = '#fff3d2'; X.beginPath(); X.arc(mx, y0 - T * 3.1, T * .54, 0, 7); X.fill();
+  for (let k = 0; k < Math.min(3, S.stern); k++) { X.fillStyle = ['#ffb6a0', '#bfe0ff', '#dcc0ff'][k]; X.beginPath(); X.arc(mx + T * [1.1, -1.2, .5][k], y0 - T * [3.7, 3.9, 4.4][k], T * [.24, .17, .13][k], 0, 7); X.fill(); } // je Supernova eine Sonne mehr, bis vier
   for (let k = 0; k < 2; k++) { X.fillStyle = h[2 + k]; X.globalAlpha = k ? 1 : .6; X.beginPath(); X.moveTo(0, y0 + 2); for (let q = 0; q <= B + 14; q += 14) { const w = (q + cam.x * T * (.12 + k * .2)) / T / (k ? 1 : 1.7) + k * 50; X.lineTo(q, y0 - T * (k ? .35 + rausch(5, w * .6, 1) * 1.1 + rausch(6, w * 2.2, 1) * .22 : 1.1 + rausch(9, w * .7, 3) * 1.6)); } X.lineTo(B + 14, y0 + 2); X.fill(); } X.globalAlpha = 1;
   // Werkstatt mit Förderturm
   X.save(); X.translate(sx(-2.6), y0); X.scale(T, T); X.strokeStyle = '#2b2024'; X.lineWidth = .09; X.beginPath(); X.moveTo(-.95, 0); X.lineTo(-.55, -2.5); X.lineTo(-.15, 0); X.moveTo(-.83, -.75); X.lineTo(-.27, -.75); X.moveTo(-.71, -1.5); X.lineTo(-.39, -1.5); X.moveTo(-.83, -.75); X.lineTo(-.39, -1.5); X.moveTo(-.27, -.75); X.lineTo(-.71, -1.5); X.stroke(); X.fillStyle = '#e8452c'; X.beginPath(); X.arc(-.55, -2.5, .2, 0, 7); X.fill(); X.fillStyle = '#fbeed8'; X.beginPath(); X.arc(-.55, -2.5, .08, 0, 7); X.fill();
   X.fillStyle = '#4b3a3a'; X.fillRect(-.1, -1.05, 1.75, 1.05); X.fillStyle = '#e8452c'; vieleck(X, [[-.22, -1], [.05, -1.4], [1.5, -1.4], [1.77, -1]], '#c8371f'); X.fillStyle = '#fbeed8'; for (let k = 0; k < 4; k++) X.fillRect(.13 + k * .36, -1.4, .14, .4); X.fillStyle = '#1b1416'; X.fillRect(.75, -.78, .75, .78); X.fillStyle = '#ffd76a'; X.fillRect(.1, -.75, .42, .3); X.fillStyle = 'rgba(255,215,106,.18)'; X.fillRect(.75, -.78, .75, .78); X.restore();
 }
-function wieseDrauf(S, f) { const y0 = sy(-.5); if (y0 < -T || y0 > H + T) return; const g = HIMMEL[S.prestige % 6][4], a = Math.floor(cam.x - (B / 2 - cam.ox) / T) - 1, b = a + B / T + 3; for (let i = a; i < b; i++) { if (!f.zelle(i, 0)) continue; const p = sx(i - .5); X.fillStyle = g; X.beginPath(); X.moveTo(p - 1, y0 + T * .1); for (let k = 0; k <= 8; k++) X.lineTo(p + k / 8 * T, y0 - T * (k % 2 ? .13 + hasch(4, i, k) * .1 : -.01)); X.lineTo(p + T + 1, y0 + T * .1); for (let k = 8; k >= 0; k--) X.lineTo(p + k / 8 * T, y0 + T * (.1 + hasch(8, i * 8 + k, 1) * .12)); X.fill(); X.fillStyle = 'rgba(255,255,255,.18)'; X.fillRect(p, y0 - T * .01, T + 1, T * .035); } }
+function wieseDrauf(S, f) { const y0 = sy(-.5); if (y0 < -T || y0 > H + T) return; const g = HIMMEL[(S.prestige + S.stern * 2) % 6][4], a = Math.floor(cam.x - (B / 2 - cam.ox) / T) - 1, b = a + B / T + 3; for (let i = a; i < b; i++) { if (!f.zelle(i, 0)) continue; const p = sx(i - .5); X.fillStyle = g; X.beginPath(); X.moveTo(p - 1, y0 + T * .1); for (let k = 0; k <= 8; k++) X.lineTo(p + k / 8 * T, y0 - T * (k % 2 ? .13 + hasch(4, i, k) * .1 : -.01)); X.lineTo(p + T + 1, y0 + T * .1); for (let k = 8; k >= 0; k--) X.lineTo(p + k / 8 * T, y0 + T * (.1 + hasch(8, i * 8 + k, 1) * .12)); X.fill(); X.fillStyle = 'rgba(255,255,255,.18)'; X.fillRect(p, y0 - T * .01, T + 1, T * .035); } }
 
 const NB = leinwand(1), NX = NB.getContext('2d'); let nd = null;
 function nebel(f, licht) { // zwei Bildpunkte je Feld, weich vergrößert
@@ -402,14 +466,29 @@ function zeichne(S, f, p) { // p: Lage des Bohrers { x, y, dreh, spin, weg, heis
   nebel(f, p);
   if (glut.length) { X.save(); X.globalCompositeOperation = 'lighter'; for (const [a, b] of glut) { const g = X.createRadialGradient(a + T / 2, b + T / 2, 0, a + T / 2, b + T / 2, T * 1.3); g.addColorStop(0, 'rgba(255,110,20,.22)'); g.addColorStop(1, 'rgba(255,80,10,0)'); X.fillStyle = g; X.fillRect(a - T, b - T, T * 3, T * 3); } X.restore(); }
   wieseDrauf(S, f);
+  if (p.glut.length) { X.save(); X.globalCompositeOperation = 'lighter'; for (const g of p.glut) { X.fillStyle = `rgba(255,${60 + 150 * g.l * g.l | 0},${70 * g.l * g.l | 0},${g.l * .6})`; const l = Math.round(sx(g.x - .5)), o = Math.round(sy(g.y - .5)); X.fillRect(l, o, Math.round(sx(g.x + .5)) - l, Math.round(sy(g.y + .5)) - o); } X.restore(); }
   linie(f.W.huelle, '#ff4a4a', `Hülle hält bis ${zahl(f.W.huelle)} m`, 1); if (S.rekord && Math.abs(S.rekord - f.W.huelle) > 1) linie(S.rekord, '#ffd76a', `Bestwert ${zahl(S.rekord)} m`, 0);
-  if (!p.weggesprengt) { X.save(); X.translate(sx(p.x), sy(p.y)); X.scale(T * .94, T * .94); X.rotate(p.dreh); if (p.zittern && !RUHE) X.translate((Math.random() - .5) * .03, (Math.random() - .5) * .03); bohrer(X, S, 0, p.spin, p); X.restore(); }
+  if (p.schmelze) { // Plasmahülle um den Bohrer, Schweif nach hinten
+    X.save(); X.globalCompositeOperation = 'lighter'; X.translate(sx(p.x), sy(p.y)); X.rotate(p.dreh); const w = RUHE ? 1 : .92 + Math.random() * .16;
+    let g = X.createRadialGradient(0, 0, T * .2, 0, 0, T * 3.6 * w); g.addColorStop(0, 'rgba(255,240,180,.75)'); g.addColorStop(.3, 'rgba(255,140,30,.4)'); g.addColorStop(1, 'rgba(255,60,0,0)'); X.fillStyle = g; X.fillRect(-T * 4, -T * 4, T * 8, T * 8);
+    for (const [b, l, f] of [[1.35, 6, 'rgba(255,80,10,.3)'], [.85, 4.6, 'rgba(255,170,50,.4)'], [.45, 3.2, 'rgba(255,250,210,.6)']]) { X.fillStyle = f; X.beginPath(); X.moveTo(T * .8, 0); X.quadraticCurveTo(T * .5, -T * b, -T * .3, -T * b * w); X.lineTo(-T * l * w, 0); X.lineTo(-T * .3, T * b * w); X.quadraticCurveTo(T * .5, T * b, T * .8, 0); X.fill(); } X.restore(); }
+  if (!p.weggesprengt && p.loch < 0) { X.save(); X.translate(sx(p.x), sy(p.y)); X.scale(T * .94, T * .94); X.rotate(p.dreh); if (p.zittern && !RUHE) X.translate((Math.random() - .5) * .03, (Math.random() - .5) * .03); bohrer(X, S, 0, p.spin, p); X.restore(); }
   for (const q of teile) { X.globalAlpha = Math.min(1, q.l * 3); X.fillStyle = q.f; const r = q.r * T; if (q.k) { X.beginPath(); X.arc(sx(q.x), sy(q.y), r, 0, 7); X.fill(); } else { X.save(); X.translate(sx(q.x), sy(q.y)); X.rotate(q.w); X.fillRect(-r, -r * .8, r * 2, r * 1.6); X.restore(); } } X.globalAlpha = 1;
-  for (const w of wellen) { X.globalAlpha = 1 - w.t; X.strokeStyle = w.f; X.lineWidth = T * .08 * (1 - w.t); X.beginPath(); X.arc(sx(w.x), sy(w.y), T * w.g * weich(w.t), 0, 7); X.stroke(); } X.globalAlpha = 1;
+  for (const w of wellen) { if (w.t < 0) continue; X.globalAlpha = 1 - w.t; X.strokeStyle = w.f; X.lineWidth = T * .08 * (1 - w.t); X.beginPath(); X.arc(sx(w.x), sy(w.y), T * w.g * weich(w.t), 0, 7); X.stroke(); } X.globalAlpha = 1;
   X.textAlign = 'center'; for (const t of texte) { X.globalAlpha = Math.min(1, t.l * 2.4); X.font = `700 ${Math.max(13, T * t.g)}px ${SCHRIFT}`; X.lineWidth = 4; X.strokeStyle = 'rgba(12,6,8,.8)'; X.lineJoin = 'round'; X.strokeText(t.t, sx(t.x), sy(t.y)); X.fillStyle = t.f; X.fillText(t.t, sx(t.x), sy(t.y)); } X.globalAlpha = 1;
   X.setTransform(D, 0, 0, D, 0, 0);
+  if (p.schmelze) { const g = X.createRadialGradient(B / 2, H / 2, Math.min(B, H) * .25, B / 2, H / 2, Math.hypot(B, H) * .55); g.addColorStop(0, 'rgba(255,120,20,0)'); g.addColorStop(1, 'rgba(255,90,10,.42)'); X.fillStyle = g; X.fillRect(0, 0, B, H); }
+  if (p.loch >= 0) strudel(sx(p.x), sy(p.y), Math.min(1, p.loch));
   if (p.not > 0) { const g = X.createRadialGradient(B / 2, H / 2, Math.min(B, H) * .3, B / 2, H / 2, Math.hypot(B, H) * .56); g.addColorStop(0, 'rgba(220,20,20,0)'); g.addColorStop(1, `rgba(220,20,20,${p.not * (.45 + .15 * Math.sin(jetzt * 9))})`); X.fillStyle = g; X.fillRect(0, 0, B, H); }
   if (blitz > 0) { X.fillStyle = `rgba(255,248,220,${Math.min(1, blitz)})`; X.fillRect(0, 0, B, H); }
+}
+function strudel(x, y, t) { // schwarzes Loch: das Bild dreht sich Ring für Ring ein, dann wird alles verschluckt
+  const R = Math.hypot(B, H) * .62, a = weich(t);
+  if (!RUHE) for (let k = 0; k < 9; k++) { const r = R * (1 - k / 9.5); X.save(); X.beginPath(); X.arc(x, y, r, 0, 7); X.clip(); X.translate(x, y); X.rotate(a * a * .42); X.scale(1 - a * .05, 1 - a * .05); X.translate(-x, -y); X.drawImage(C, 0, 0, B, H); X.restore(); }
+  const d = X.createRadialGradient(x, y, R * .2, x, y, R * (.95 - a * .45)); d.addColorStop(0, 'rgba(10,6,10,0)'); d.addColorStop(1, `rgba(10,6,10,${Math.min(1, a * 3)})`); X.fillStyle = d; X.fillRect(0, 0, B, H);
+  const r = T * (.3 + 1.6 * weich(t * 1.6)) + (t > .72 ? R * 1.2 * ((t - .72) / .28) ** 2 : 0), g = X.createRadialGradient(x, y, r * .8, x, y, r * 2.4 + T); g.addColorStop(0, 'rgba(255,245,215,.95)'); g.addColorStop(.18, 'rgba(255,150,50,.75)'); g.addColorStop(.5, 'rgba(150,60,255,.35)'); g.addColorStop(1, 'rgba(60,10,120,0)');
+  X.fillStyle = g; X.beginPath(); X.arc(x, y, r * 2.4 + T, 0, 7); X.fill(); X.save(); X.translate(x, y); X.rotate(-.35); X.strokeStyle = 'rgba(255,225,160,.85)'; X.lineWidth = T * .16; X.beginPath(); X.ellipse(0, 0, r * 1.95, r * .5, 0, 0, 7); X.stroke(); X.restore();
+  X.fillStyle = '#000'; X.beginPath(); X.arc(x, y, r, 0, 7); X.fill();
 }
 const SCHRIFT = '"Bahnschrift Condensed",Bahnschrift,"DIN Condensed","Roboto Condensed","Arial Narrow",sans-serif';
 function linie(t, f, text, dick) { const y = sy(t - .5); if (y < 0 || y > H) return; X.save(); X.strokeStyle = X.fillStyle = f; X.globalAlpha = dick ? .85 : .55; X.lineWidth = dick ? 2.5 : 1.5; X.setLineDash(dick ? [14, 8] : [4, 8]); X.beginPath(); X.moveTo(0, y); X.lineTo(B, y); X.stroke(); X.setLineDash([]); X.font = `600 14px ${SCHRIFT}`; X.textAlign = 'left'; X.lineWidth = 4; X.strokeStyle = 'rgba(12,6,8,.8)'; X.strokeText(text, 14, y - 7); X.fillText(text, 14, y - 7); X.restore(); }
@@ -429,7 +508,8 @@ const TON = { ac: null, an: true, letzt: {},
   krach(d, f, v = .3, zu) { if (!this.ac || !this.an) return; const a = this.ac, t = a.currentTime, n = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(); n.buffer = this.rb; b.type = 'lowpass'; b.frequency.setValueAtTime(f, t); if (zu) b.frequency.exponentialRampToValueAtTime(zu, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); n.connect(b).connect(g).connect(this.aus); n.start(t, Math.random() * .5); n.stop(t + d); },
   spiel(n, i = 0) { if (!this.ac) return; const j = performance.now(); if (j - (this.letzt[n] || 0) < 35) return; this.letzt[n] = j; const P = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], h = k => 392 * 2 ** (k / 12);
     ({ feld: () => this.ton(130, .05, { v: .1, zu: 85 }), weg: () => this.krach(.09, 900 - Math.min(500, i * 40), .22), erz: () => { const k = P[i % 11]; this.ton(h(k), .22, { v: .16 }); this.ton(h(k + 7), .34, { v: .13, w: .055 }); if (i > 3) this.ton(h(k + 12), .5, { v: .1, w: .11, art: 'sine' }); }, truhe: () => [0, 4, 7, 12, 16].forEach((k, q) => this.ton(h(k), .3, { w: q * .06, v: .15 })), sprit: () => { this.ton(240, .22, { zu: 520, v: .2, art: 'sine' }); this.ton(360, .25, { zu: 780, w: .09, v: .16, art: 'sine' }); }, heil: () => [0, 7, 12].forEach((k, q) => this.ton(h(k) / 2, .35, { w: q * .08, v: .15, art: 'sine' })),
-      lava: () => { this.krach(.5, 2400, .45, 200); this.ton(160, .4, { zu: 50, art: 'sawtooth', v: .2 }); }, alarm: () => { this.ton(880, .1, { art: 'square', v: .07 }); this.ton(660, .12, { art: 'square', v: .07, w: .12 }); }, kauf: () => { this.ton(520, .08, { v: .14 }); this.ton(780, .14, { v: .14, w: .05 }); }, nein: () => this.ton(150, .12, { art: 'square', v: .07 }), kaputt: () => { this.krach(1.1, 3000, .8, 60); this.ton(110, .9, { zu: 28, art: 'sawtooth', v: .3 }); }, leer: () => { this.ton(200, .5, { zu: 60, art: 'sawtooth', v: .13 }); }, start: () => { this.ton(90, .4, { zu: 220, art: 'sawtooth', v: .12 }); }, heim: () => [12, 7, 12, 16].forEach((k, q) => this.ton(h(k), .2, { w: q * .07, v: .12 })), schicht: () => { this.ton(98, .9, { v: .25, art: 'sine' }); this.ton(147, .9, { v: .15, art: 'sine', w: .08 }); }, kern: () => { this.krach(2.2, 200, .5, 6000); this.ton(55, 2.2, { zu: 880, art: 'sawtooth', v: .15 }); [0, 4, 7, 12, 16, 19, 24].forEach((k, q) => this.ton(h(k), .9, { w: 1.5 + q * .07, v: .13 })); } })[n]?.(); } };
+      lava: () => { this.krach(.5, 2400, .45, 200); this.ton(160, .4, { zu: 50, art: 'sawtooth', v: .2 }); }, alarm: () => { this.ton(880, .1, { art: 'square', v: .07 }); this.ton(660, .12, { art: 'square', v: .07, w: .12 }); }, kauf: () => { this.ton(520, .08, { v: .14 }); this.ton(780, .14, { v: .14, w: .05 }); }, nein: () => this.ton(150, .12, { art: 'square', v: .07 }), kaputt: () => { this.krach(1.1, 3000, .8, 60); this.ton(110, .9, { zu: 28, art: 'sawtooth', v: .3 }); }, leer: () => { this.ton(200, .5, { zu: 60, art: 'sawtooth', v: .13 }); }, start: () => { this.ton(90, .4, { zu: 220, art: 'sawtooth', v: .12 }); }, heim: () => [12, 7, 12, 16].forEach((k, q) => this.ton(h(k), .2, { w: q * .07, v: .12 })), schicht: () => { this.ton(98, .9, { v: .25, art: 'sine' }); this.ton(147, .9, { v: .15, art: 'sine', w: .08 }); }, schmelze: () => { this.krach(3, 300, .8, 7000); this.ton(40, 3, { zu: 320, art: 'sawtooth', v: .28 }); [0, 7, 12, 19, 24].forEach((k, q) => this.ton(h(k), .7, { w: q * .09, v: .15, art: 'sawtooth' })); }, erkaltet: () => { this.krach(.9, 5000, .35, 200); this.ton(440, .8, { zu: 110, v: .16, art: 'sine' }); }, hitze: () => this.ton(180 + i * 420, .3, { zu: 260 + i * 700, art: 'sawtooth', v: .14 }), singular: () => { this.krach(2.6, 5000, .8, 40); this.ton(330, 2.4, { zu: 22, art: 'sawtooth', v: .32 }); [24, 19, 12, 7, 0].forEach((k, q) => this.ton(h(k), 1.2, { w: 2.3 + q * .08, v: .14 })); },
+      kern: () => { this.krach(2.2, 200, .5, 6000); this.ton(55, 2.2, { zu: 880, art: 'sawtooth', v: .15 }); [0, 4, 7, 12, 16, 19, 24].forEach((k, q) => this.ton(h(k), .9, { w: 1.5 + q * .07, v: .13 })); } })[n]?.(); } };
 
 // Werkstatt, Kernlabor, Anzeigen und Spielstand.
 const PLATZ = 'drillcore.v1';
@@ -437,69 +517,92 @@ let S = neuStand(), reiter = 'werk', letztes = null;
 function lade() { // fremde oder kaputte Werte werden ersetzt
   let a; try { a = JSON.parse(localStorage.getItem(PLATZ)); } catch { } if (!a || typeof a !== 'object') return;
   const n = (v, d = 0, max = 1e300) => typeof v === 'number' && v >= 0 && isFinite(v) ? Math.min(v, max) : d, g = (v, m) => Math.floor(n(v, 0, m));
-  for (const k of ['geld', 'verdient', 'offen']) S[k] = n(a[k]); for (const k of ['rekord', 'tiefste', 'prestige', 'splitter', 'fahrten', 'hilfe']) S[k] = g(a[k], 1e9); S.faktor = Math.max(1, n(a.faktor, 1)); S.ton = a.ton === 0 ? 0 : 1;
-  for (const u of UPGRADES) S.st[u.id] = g(a.st?.[u.id], u.max || 5000); for (const l of LABOR) S.kern[l.id] = g(a.kern?.[l.id], l.max || 5000);
+  for (const k of ['geld', 'verdient', 'offen']) S[k] = n(a[k]); for (const k of ['rekord', 'tiefste', 'prestige', 'splitter', 'fahrten', 'hilfe', 'stern', 'staub', 'dunkel']) S[k] = g(a[k], 1e9); S.faktor = Math.max(1, n(a.faktor, 1)); S.ton = a.ton === 0 ? 0 : 1;
+  for (const u of UPGRADES) S.st[u.id] = g(a.st?.[u.id], u.max || 5000); for (const l of LABOR) S.kern[l.id] = g(a.kern?.[l.id], l.max || 5000); for (const l of STERNE) S.nova[l.id] = g(a.nova?.[l.id], l.max || 500); S.auto = a.auto ? 1 : 0; S.singular = a.singular ? 1 : 0;
   if (S.offen) { S.geld += S.offen; S.verdient += S.offen; S.offen = 0; }
 }
 const merke = () => { try { localStorage.setItem(PLATZ, JSON.stringify(S)); } catch { } };
+const LISTEN = { // Reiter: Ware, Konto, Stufen, Preis, Kauf
+  werk: { L: UPGRADES, konto: 'geld', st: 'st', preis: (x, n) => upPreis(x, n, S), tu: kaufe, art: 'geld', kl: '' },
+  labor: { L: LABOR, konto: 'splitter', st: 'kern', preis: labPreis, tu: forsche, art: 'kern', kl: ' lab' },
+  stern: { L: STERNE, konto: 'staub', st: 'nova', preis: labPreis, tu: kaufeStern, art: 'staub', kl: ' st' },
+};
 const ICON = {
+  hitze: '<path d="M18 4l12 4v9c0 8-5 12-12 15C11 29 6 25 6 17V8z"/><path d="M18 11c1 4 5 5 5 9a5 5 0 0 1-10 0c0-3 3-3 5-9z"/>', magnet: '<path d="M7 6h7v13a4 4 0 0 0 8 0V6h7v13a11 11 0 0 1-22 0zM7 12h7M22 12h7"/>', bergung: '<path d="M5 15C7 7 13 4 18 4s11 3 13 11zM5 15l10 9M31 15l-10 9M18 15v9M13 24h10v8H13z"/>',
+  glanz: '<path d="M18 3l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/>', licht: '<path d="M4 11h14M2 18h13M4 25h14M18 6l14 12-14 12 4-12z"/>', erbe: '<path d="M12 4h12M14 4v9L6 28c-1 3 0 4 3 4h18c3 0 4-1 3-4l-8-15V4M10 23h16"/>', wucht: '<path d="M8 6h20v7H8zM7 13h22L18 33zM11 19l12-4M14 26l8-4"/>', kurz: '<path d="M18 4v20M10 17l8 9 8-9M6 32h24"/>', feld: '<circle cx="18" cy="18" r="4"/><circle cx="18" cy="18" r="9"/><circle cx="18" cy="18" r="14"/>', reaktor: '<circle cx="18" cy="18" r="3"/><ellipse cx="18" cy="18" rx="15" ry="6"/><ellipse cx="18" cy="18" rx="15" ry="6" transform="rotate(60 18 18)"/><ellipse cx="18" cy="18" rx="15" ry="6" transform="rotate(120 18 18)"/>',
   bohrer: '<path d="M9 5h18v7H9zM8 12h20L18 33zM11 18l12-4M14 25l8-4"/>', tank: '<path d="M8 10h15v21H8zM11 10V5h9v5M23 14l6 3v10a2 2 0 0 1-4 0v-5h-2M12 17h7"/>', gewinn: '<circle cx="18" cy="18" r="13"/><path d="M12 21l4-5 4 3 5-7M20 12h5v5"/>',
   huelle: '<path d="M18 4l12 4v9c0 8-5 12-12 15C11 29 6 25 6 17V8zM18 4v28M6 17h24"/>', leben: '<path d="M18 31C8 24 4 18 5 12c1-6 10-7 13 0 3-7 12-6 13 0 1 6-3 12-13 19zM9 17h5l2-4 4 8 2-4h5"/>', sicht: '<path d="M3 18c8-13 22-13 30 0-8 13-22 13-30 0z"/><circle cx="18" cy="18" r="5"/>', motor: '<path d="M18 5L8 20h8l-2 12 13-17h-9z"/>',
   turbo: '<path d="M18 5L8 20h8l-2 12 13-17h-9z"/>', schacht: '<path d="M8 4v28M28 4v28M18 5v20M12 19l6 7 6-7"/>', spuernase: '<path d="M11 6h14l7 9-14 17L4 15zM4 15h28M14 15l4 17 4-17"/>', reserve: '<path d="M8 10h15v21H8zM11 10V5h9v5M12 20h7M15.500 16.500v7"/>', panzer: '<path d="M18 4l12 4v9c0 8-5 12-12 15C11 29 6 25 6 17V8z"/><path d="M13 17l4 4 7-8"/>', werk: '<path d="M22 5a8 8 0 0 0-7 11L5 26l5 5 10-10a8 8 0 0 0 10-10l-5 4-4-4z"/>',
 };
-function zeile(x, labor) {
-  const n = labor ? S.kern[x.id] : S.st[x.id], voll = x.max && n >= x.max, p = labor ? labPreis(x, n) : upPreis(x, n), geht = !voll && (labor ? S.splitter : S.geld) >= p;
-  const da = { ...S, [labor ? 'kern' : 'st']: { ...(labor ? S.kern : S.st), [x.id]: n + 1 } }, jetzt = x.zeig(n, werte(S)), dann = voll ? '' : x.zeig(n + 1, werte(da));
-  let el = document.querySelector(`.kauf[data-id="${x.id}"]`); if (!el) { el = document.createElement('button'); el.className = 'kauf' + (labor ? ' lab' : ''); el.dataset.id = x.id; $('liste').append(el); el.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true">${ICON[x.id]}</svg><strong></strong><span class="info"></span><span class="preis zahl"></span><span class="wert zahl"></span>`; halten(el, x, labor); }
+function zeile(x, Q) {
+  const n = S[Q.st][x.id], voll = x.max && n >= x.max, p = Q.preis(x, n), geht = !voll && S[Q.konto] >= p;
+  const da = { ...S, [Q.st]: { ...S[Q.st], [x.id]: n + 1 } }, jetzt = x.zeig(n, werte(S)), dann = voll ? '' : x.zeig(n + 1, werte(da));
+  let el = document.querySelector(`.kauf[data-id="${x.id}"]`); if (!el) { el = document.createElement('button'); el.className = 'kauf' + Q.kl; el.dataset.id = x.id; $('liste').append(el); el.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true">${ICON[x.id]}</svg><strong></strong><span class="info"></span><span class="preis zahl"></span><span class="wert zahl"></span>`; halten(el, x, Q); }
   el.classList.toggle('geht', geht); el.setAttribute('aria-disabled', !geht);
-  el.children[1].innerHTML = `${x.name}<small>Stufe ${n}</small>`; el.children[2].textContent = x.info; el.children[3].textContent = voll ? 'Voll' : zahl(p); el.children[3].className = 'preis zahl' + (voll ? '' : labor ? ' kern' : ' geld');
+  el.children[1].innerHTML = `${x.name}<small>Stufe ${n}</small>`; el.children[2].textContent = x.info; el.children[3].textContent = voll ? 'Voll' : zahl(p); el.children[3].className = 'preis zahl' + (voll ? '' : ' ' + Q.art);
   el.children[4].innerHTML = dann ? `${jetzt} → <em>${dann}</em>` : jetzt;
 }
-function halten(el, x, labor) { // Klick kauft einmal, gedrückt halten kauft weiter
-  let uhr = 0, viele = 0; const tu = () => { const ok = labor ? forsche(S, x) : kaufe(S, x); TON.spiel(ok ? 'kauf' : 'nein'); if (ok) { merke(); male(); neueWerte(); el.classList.remove('neu'); void el.offsetWidth; el.classList.add('neu'); } return ok; }, aus = () => { clearTimeout(uhr); uhr = 0; };
+function halten(el, x, Q) { // Klick kauft einmal, gedrückt halten kauft weiter
+  let uhr = 0, viele = 0; const tu = () => { const ok = Q.tu(S, x); TON.spiel(ok ? 'kauf' : 'nein'); if (ok) { merke(); male(); neueWerte(); el.classList.remove('neu'); void el.offsetWidth; el.classList.add('neu'); } return ok; }, aus = () => { clearTimeout(uhr); uhr = 0; };
   const lauf = () => { viele++; if (tu()) uhr = setTimeout(lauf, Math.max(45, 170 - viele * 12)); };
   el.addEventListener('pointerdown', e => { if (e.button) return; viele = 0; aus(); uhr = setTimeout(lauf, 420); }); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(k, aus);
   el.addEventListener('click', () => { aus(); if (viele) { viele = 0; return; } TON.weck(); tu(); }); el.addEventListener('contextmenu', e => e.preventDefault());
 }
 function male() {
-  $('geld').textContent = zahl(S.geld); $('splitter').textContent = zahl(S.splitter); $('splitter').hidden = $('reiter').hidden = !S.prestige; if (!S.prestige) reiter = 'werk';
+  $('geld').textContent = zahl(S.geld); $('splitter').textContent = zahl(S.splitter); const labor = S.prestige || S.stern; $('splitter').hidden = $('reiter').hidden = !labor; $('staub').textContent = zahl(S.staub); $('staub').hidden = $('reiter').children[2].hidden = !S.stern; if (!labor || (reiter === 'stern' && !S.stern)) reiter = 'werk';
+  const P = planet(S); $('planet').hidden = !labor; $('planet').innerHTML = `<b>${S.stern ? `System ${S.stern + 1}, ` : ''}Planet ${S.prestige + 1}: ${P.name}.</b> ${P.info}. Teile kosten ×${knapp(teuer(S))}.`;
+  $('alles').hidden = !labor || reiter === 'stern'; $('auto').hidden = reiter !== 'werk' || !(S.stern || S.prestige > 2); $('auto').textContent = S.auto ? 'Automatik an' : 'Automatik aus'; $('auto').setAttribute('aria-pressed', !!S.auto);
   for (const b of $('reiter').children) b.setAttribute('aria-selected', b.dataset.r === reiter);
-  const L = reiter === 'werk' ? UPGRADES : LABOR; if ($('liste').dataset.r !== reiter) { $('liste').dataset.r = reiter; $('liste').replaceChildren(); $('liste').scrollTop = 0; } for (const x of L) zeile(x, reiter !== 'werk');
-  const ab = prestigeAb(S), frei = S.rekord >= ab; $('sprung').innerHTML = frei ? `<div class="zeile"><span><b>Kernsprung</b> aus ${zahl(S.rekord)} m</span><span>Gehalt ×${komma(prestigeFaktor(S.rekord))}</span></div><button id="springen">Zum nächsten Planeten springen</button>` : `<div class="zeile"><span><b>Kernsprung</b> ab ${zahl(ab)} m</span><span>Bestwert ${zahl(S.rekord)} m</span></div><div class="leiste"><i style="transform:scaleX(${Math.min(1, S.rekord / ab)})"></i></div>`; if (frei) $('springen').onclick = frageSprung;
+  const Q = LISTEN[reiter]; if ($('liste').dataset.r !== reiter) { $('liste').dataset.r = reiter; $('liste').replaceChildren(); $('liste').scrollTop = 0; } for (const x of Q.L) zeile(x, Q);
+  const ab = prestigeAb(S), w = sprungWeite(S), frei = w > 0, nb = novaAb(S), nova = S.prestige >= nb; $('sprung').innerHTML = (frei ? `<div class="zeile"><span><b>Kernsprung</b> aus ${zahl(S.rekord)} m</span><span>Gehalt ×${komma(sprungFaktor(S))}</span></div><button id="springen">${w > 1 ? `${w} Planeten weit springen` : 'Zum nächsten Planeten springen'}</button>` : `<div class="zeile"><span><b>Kernsprung</b> ab ${zahl(ab)} m</span><span>Bestwert ${zahl(S.rekord)} m</span></div><div class="leiste"><i style="transform:scaleX(${Math.min(1, S.rekord / ab)})"></i></div>`) + (S.prestige < 4 && !S.stern ? '' : nova ? `<div class="nova"><div class="zeile"><span><b>Supernova</b> bereit</span><span class="staub">${zahl(novaStaub(S))} Sternenstaub</span></div><button id="novaknopf">Supernova auslösen</button></div>` : `<div class="nova"><div class="zeile"><span><b>Supernova</b> ab ${nb} Kernsprüngen</span><span>${S.prestige} von ${nb}</span></div><div class="leiste"><i style="transform:scaleX(${S.prestige / nb})"></i></div></div>`); if (frei) $('springen').onclick = frageSprung; if (nova) $('novaknopf').onclick = frageNova;
   const e = letztes, el = $('ergebnis'); el.hidden = !e; if (e) { el.className = e.grund === 'kaputt' ? 'schlecht' : ''; const f = Object.entries(e.funde).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([i, n]) => `${n} ${ERZE[i].name}`).join(', ');
-    el.innerHTML = `<b>${{ leer: 'Tank leer', kaputt: 'Hülle zerstört', heim: 'Heimgeholt' }[e.grund]} bei ${zahl(e.tief)} m${e.neu ? ', neuer Bestwert' : ''}: +${zahl(e.n)}</b><p>${e.grund === 'kaputt' ? `Die halbe Ladung ist verloren (${zahl(e.verloren)}).` : f || 'Kein Erz gefunden.'}</p>`; }
-  $('statistik').textContent = `Planet ${S.prestige + 1}, Gehalt ×${komma(S.faktor)}, tiefste Fahrt ${zahl(S.tiefste)} m`; $('tonknopf').textContent = S.ton ? 'Ton an' : 'Ton aus'; $('tonknopf').setAttribute('aria-pressed', !!S.ton);
+    el.innerHTML = `<b>${{ leer: 'Tank leer', kaputt: 'Hülle zerstört', heim: 'Heimgeholt', singular: 'Singularität' }[e.grund]} bei ${zahl(e.tief)} m${e.neu ? ', neuer Bestwert' : ''}: +${zahl(e.n)}</b><p>${e.grund === 'kaputt' ? `${e.gerettet} % der Ladung gerettet, ${zahl(e.verloren)} verloren.` : e.grund === 'singular' ? `Ladung verdreifacht. ${e.erste ? 'Dazu 1 Sternenstaub für die nächste Supernova und doppelte Kernsplitter beim nächsten Kernsprung.' : ''}` : f || 'Kein Erz gefunden.'}</p>`; }
+  $('statistik').textContent = `${S.stern ? `System ${S.stern + 1}, ` : ''}Planet ${S.prestige + 1}, Gehalt ×${komma(S.faktor)}, tiefste Fahrt ${zahl(S.tiefste)} m`; $('tonknopf').textContent = S.ton ? 'Ton an' : 'Ton aus'; $('tonknopf').setAttribute('aria-pressed', !!S.ton);
 }
 function frage(titel, text, ja, art, tat) { const d = $('frage'), [h, p, w] = d.children; h.textContent = titel; p.textContent = text; w.children[1].textContent = ja; w.children[1].className = art; w.children[0].onclick = () => d.close(); w.children[1].onclick = () => { d.close(); tat(); }; d.showModal(); }
-function frageSprung() { const r = S.rekord; frage('Kernsprung', `Dein Gehalt wird für immer mit ${komma(prestigeFaktor(r))} multipliziert: von ×${komma(S.faktor)} auf ×${komma(S.faktor * prestigeFaktor(r))}. Dazu gibt es ${prestigeSplitter(r)} Kernsplitter fürs Labor, 8 % mehr Tempo und vollere Spritkanister (${knapp(kanister(S.prestige + 1))} statt ${knapp(kanister(S.prestige))}). Geld und Verbesserungen fangen neu an.`, 'Springen', 'ja', springe); }
+function frageSprung() { const r = S.rekord, n = sprungWeite(S), neu = { ...S, prestige: S.prestige + n }, P = planet(neu); frage('Kernsprung', `Dein Gehalt wird für immer mit ${komma(sprungFaktor(S))} multipliziert: von ×${komma(S.faktor)} auf ×${komma(S.faktor * sprungFaktor(S))}. Dazu gibt es ${prestigeSplitter(S)} Kernsplitter${S.singular ? ' (verdoppelt durch die Singularität)' : ''}, ${zahl(100 * (1.08 ** n - 1))} % mehr Tempo und vollere Spritkanister (${knapp(kanister(S.prestige + n))} statt ${knapp(kanister(S.prestige))}). ${n > 1 ? `Weil du so tief warst, überspringst du ${n - 1} ${n > 2 ? 'Planeten' : 'Planet'}. ` : ''}Dein Ziel: ${P.name} (${P.info}). Teile kosten dort ×${knapp(teuer(neu))}. Geld und Verbesserungen fangen neu an.`, 'Springen', 'ja', springe); }
+function frageNova() { const e = S.nova.erbe; frage('Supernova', `Du sprengst das ganze Sonnensystem und bekommst ${novaStaub(S)} Sternenstaub für die Sternwarte${S.dunkel ? `, davon ${S.dunkel} aus Singularitäten` : ''}. Geld, Verbesserungen, Gehalt und alle ${S.prestige} Kernsprünge fangen neu an, ${e ? `vom Kernlabor bleiben ${e * 20} % der Stufen` : 'das Kernlabor auch'}. Die Sternwarte bleibt für immer. Wenn du vorher weiter springst, gibt es mehr Sternenstaub.`, 'Zünden', 'weg', zuende); }
 function ansage(a, b = '') { const el = $('ansage'); el.children[0].textContent = a; el.children[1].textContent = b; el.classList.toggle('links', modus === 'basis'); el.classList.remove('da'); void el.offsetWidth; el.classList.add('da'); }
 const HUD = {}; function setz(id, w) { if (HUD[id] !== w) { HUD[id] = w; return true; } }
 function maleHud(f) {
-  const s = Math.ceil(f.sprit), l = Math.ceil(f.lp), W = f.W, d = Math.max(0, Math.floor(f.py + 1.01)), bal = (id, a, m, not) => { if (setz(id, a + '/' + m + not)) { const e = $(id); e.children[0].style.transform = `scaleX(${a / m})`; e.querySelector('b').textContent = `${zahl(a)} / ${zahl(m)}`; e.classList.toggle('not', !!not); } };
+  const s = Math.ceil(f.sprit), l = Math.ceil(f.lp), W = f.W, d = Math.max(0, Math.floor(f.py + 1.01)), bal = (id, a, m, not) => { if (setz(id, a + '/' + m + not)) { const e = $(id); e.children[0].style.transform = `scaleX(${a / m})`; e.querySelector('b').textContent = m > 999 && schmal() ? zahl(a) : `${zahl(a)} / ${zahl(m)}`; e.classList.toggle('not', !!not); } };
   bal('bSprit', s, W.tank, s / W.tank < .2 ? 1 : 0); bal('bLeben', l, W.leben, l / W.leben < .35 ? 1 : 0);
-  if (setz('t', d)) { $('tiefe').children[0].textContent = zahl(d) + ' m'; $('tiefe').children[1].textContent = d ? d > W.huelle ? 'Zu tief für die Hülle!' : schicht(schichtNr(d)).name : 'Oberfläche'; $('tiefe').style.color = d > W.huelle ? '#ff8a78' : ''; }
+  if (!W.lava) { const m = f.schmelze > 0, a = m ? W.singular ? f.lavaZahl / W.singular : f.schmelze / W.schmelze : f.geschmolzen ? 0 : f.hitze, e = $('bHitze'), txt = m ? W.singular ? `Lava ${f.lavaZahl} / ${W.singular}` : 'Schmelze' : f.geschmolzen ? 'Abgekühlt' : 'Kernhitze', z = m ? komma(f.schmelze, 1) + ' s' : f.geschmolzen ? '' : Math.floor(f.hitze * 100) + ' %';
+    if (setz('h', txt + z)) { e.children[0].style.transform = `scaleX(${Math.min(1, a)})`; e.children[1].firstChild.data = txt + ' '; e.querySelector('b').textContent = z; e.classList.toggle('voll', m); } }
+  if (setz('t', d)) { $('tiefe').children[0].textContent = zahl(d) + ' m'; $('tiefe').children[1].textContent = d ? d > W.huelle && !(f.schmelze > 0) ? 'Zu tief für die Hülle!' : f.schmelze > 0 ? 'Kernschmelze' : schicht(schichtNr(d)).name : 'Oberfläche'; $('tiefe').style.color = d > W.huelle ? '#ff8a78' : ''; }
   if (setz('g', f.ladung)) $('ladung').children[0].textContent = zahl(f.ladung);
 }
 
 // Ablauf: Werkstatt, Fahrt, Rückkehr, Kernsprung, Eingabe.
-let f, modus = 'basis', dreh = Math.PI / 2, spin = 0, rad = 0, heiss = 0, ein = 0, alarm = 0, sichern = 0, saat = Date.now() % 1e9 | 0, letzte = 0, bohrtZuletzt = 0;
+let f, modus = 'basis', dreh = Math.PI / 2, spin = 0, rad = 0, heiss = 0, ein = 0, alarm = 0, sichern = 0, saat = Date.now() % 1e9 | 0, letzte = 0, bohrtZuletzt = 0, loch = -1;
+const glut = []; // frisch geschmolzene Felder leuchten nach
 // Einmal tippen ist genau ein Feld, bis zu zwei schnelle Tipper werden vorgemerkt. Wer länger als WARTE hält, fährt weiter.
 const schritte = [], schritt = d => { if (modus === 'fahrt' && !f.ende && schritte.length < 2) schritte.push(d); }, WARTE = 220, halte = [], lasse = () => { schritte.length = halte.length = 0; zeiger = null; }, TASTE = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' }, WINKEL = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 };
 let zeiger = null, padVor = false, padRicht = null, padSeit = 0;
 const schmal = () => innerWidth <= 860, basisLage = () => { const quer = schmal() && innerHeight <= 520; return schmal() ? quer ? { x: B * .3, y: -H * .12 } : { x: 0, y: H * .22 } : { x: 240, y: -H * .16 }; };
 function neueWerte() { if (modus === 'basis') { f = new Fahrt(S, saat); groesse(f.W.sicht); } }
-function zurBasis() { modus = 'basis'; saat = saat * 16807 % 2147483647 | 0; neueWerte(); teile.length = texte.length = wellen.length = 0; const l = basisLage(); cam.x = -.6; cam.y = -1; cam.ox = l.x; cam.oy = l.y; dreh = Math.PI / 2; lasse(); $('hud').classList.add('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.remove('aus'); TON.motor(false); male(); }
-function los() { if (modus !== 'basis' || $('frage').open) return; TON.weck(); TON.spiel('start'); neueWerte(); modus = 'fahrt'; lasse(); ein = f.start ? 0 : 1; letztes = null; for (const k in HUD) delete HUD[k]; $('hud').classList.remove('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.add('aus'); document.activeElement?.blur();
+function zurBasis() { modus = 'basis'; loch = -1; glut.length = 0; if (S.auto) { kaufeAlles(S); merke(); } saat = saat * 16807 % 2147483647 | 0; neueWerte(); teile.length = texte.length = wellen.length = 0; const l = basisLage(); cam.x = -.6; cam.y = -1; cam.ox = l.x; cam.oy = l.y; dreh = Math.PI / 2; lasse(); $('hud').classList.add('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.remove('aus'); TON.motor(false); male(); }
+function los() { if (modus !== 'basis' || $('frage').open) return; TON.weck(); TON.spiel('start'); neueWerte(); modus = 'fahrt'; lasse(); ein = f.start ? 0 : 1; letztes = null; for (const k in HUD) delete HUD[k]; $('bHitze').hidden = f.W.lava > 0; $('hud').classList.remove('aus'); for (const i of ['werkstatt', 'titel', 'fuss']) $(i).classList.add('aus'); document.activeElement?.blur();
   const h = $('hinweis'); h.hidden = S.hilfe > 1; h.textContent = matchMedia('(pointer:coarse)').matches ? 'Wisch oder tippe in die Richtung, in die du bohren willst. Ein Wisch ist ein Feld, Finger liegen lassen fährt weiter.' : 'Bohr mit WASD, den Pfeiltasten oder Mausklicks: einmal drücken ist ein Feld, halten fährt weiter. Jeder Block kostet Sprit, freie Gänge nicht.'; }
 function schluss() { // Fahrt vorbei: kurz zeigen, dann zurück
-  modus = 'ende'; TON.motor(false); $('hinweis').hidden = true; const k = f.ende; if (S.hilfe < 9) S.hilfe++; letztes = abrechnen(S, f); merke();
-  if (k === 'kaputt') { ruck = 1; TON.spiel('kaputt'); spritz(f.px, f.py, 60, ['#ff7a30', '#ffd76a', '#e8452c', '#555'], 7, { l: 1, r: .09 }); wellen.push({ x: f.px, y: f.py, t: 0, g: 3, f: '#ffb050' }); ansage('Hülle zerstört', 'Die halbe Ladung ist verloren'); } else if (k === 'leer') { TON.spiel('leer'); ansage('Tank leer', `${zahl(letztes.n)} geborgen`); } else TON.spiel('heim');
-  setTimeout(() => { $('blende').classList.add('zu'); setTimeout(() => { zurBasis(); $('blende').classList.remove('zu'); }, 300); }, k === 'heim' ? 60 : k === 'kaputt' ? 1300 : 850);
+  modus = 'ende'; TON.motor(false); $('hinweis').hidden = true; const k = f.ende; if (S.hilfe < 9) S.hilfe++; letztes = abrechnen(S, f); letztes.gerettet = Math.round(f.W.bergung * 100); merke();
+  if (k === 'kaputt') { ruck = 1; TON.spiel('kaputt'); spritz(f.px, f.py, 60, ['#ff7a30', '#ffd76a', '#e8452c', '#555'], 7, { l: 1, r: .09 }); wellen.push({ x: f.px, y: f.py, t: 0, g: 3, f: '#ffb050' }); ansage('Hülle zerstört', `${letztes.gerettet} % der Ladung gerettet`); } else if (k === 'singular') { loch = 0; TON.spiel('singular'); ansage('Singularität', letztes.erste ? 'Ladung ×3 und 1 Sternenstaub' : 'Ladung ×3'); } else if (k === 'leer') { TON.spiel('leer'); ansage('Tank leer', `${zahl(letztes.n)} geborgen`); } else TON.spiel('heim');
+  setTimeout(() => { $('blende').classList.add('zu'); setTimeout(() => { zurBasis(); $('blende').classList.remove('zu'); }, 300); }, k === 'singular' ? 2700 : k === 'heim' ? 60 : k === 'kaputt' ? 1300 : 850);
 }
 const heim = () => { if (modus === 'fahrt' && !f.ende) f.ende = 'heim'; };
 function springe() { if (!kernsprung(S)) return; TON.weck(); TON.spiel('kern'); merke(); letztes = null; blitz = 2.2; ruck = 1; reiter = 'labor'; saat++; zurBasis(); ansage(`Planet ${S.prestige + 1}`, `Gehalt jetzt ×${komma(S.faktor)}`); }
+function zuende() { if (!supernova(S)) return; TON.weck(); TON.spiel('singular'); TON.spiel('kern'); letztes = null; blitz = 2.4; ruck = 2.5; reiter = 'stern'; saat++; zurBasis(); merke(); male(); for (let i = 0; i < 5; i++) wellen.push({ x: 0, y: -1, t: -i * .35, g: 14, f: ['#fff', '#c9a6ff', '#ffb050', '#6ff0c8', '#ff6a48'][i] }); ansage('Supernova', `Willkommen in System ${S.stern + 1}`); }
 function ereignisse() {
+  const heissLauf = f.schmelze > 0; let gross = 0;
   for (const [a, x, y, n, c, name] of f.ev.splice(0)) {
+    if (a === 'schmelze') { ansage('Kernschmelze!', f.W.singular ? `${f.W.singular} Lavablöcke lösen die Singularität aus` : 'Alles verdampft, nichts hält dich auf'); TON.spiel('schmelze'); blitz = 1.2; ruck = 1.6; wellen.push({ x, y, t: 0, g: 9, f: '#fff3b0' }, { x, y, t: -.3, g: 12, f: '#ff7a1a' }); schritte.length = 0; }
+    if (a === 'erkaltet') { ansage('Abgekühlt', `Die verglaste Hülle hält jetzt bis ${zahl(f.W.huelle)} m`); TON.spiel('erkaltet'); blitz = .5; }
+    if (heissLauf) { // tausende Funde in Sekunden: nur das Nötigste zeigen
+      if (a === 'weg') { glut.push({ x, y, l: 1 }); if (Math.random() < .3) spritz(x, y, 2, ['#fff3b0', '#ff9a24', '#ff4a10'], 7, { l: .5, r: .07 }); TON.spiel('weg', 3); }
+      if (a === 'geld') gross += n; if (a === 'erz') TON.spiel('erz', n); if (a === 'lava') { wellen.push({ x, y, t: 0, g: 2.2, f: '#ffd060' }); ruck = Math.max(ruck, .6); TON.spiel('hitze', f.W.singular ? Math.min(1, f.lavaZahl / f.W.singular) : .5); }
+      if (a !== 'tiefer') continue;
+    }
+    if (a === 'sog') { for (let i = 0; i < 4; i++) teile.push({ x, y, vx: (f.px - x) * 5 + Math.random() - .5, vy: (f.py - y) * 5 + Math.random() - .5, g: 0, l: .2, r: .06, f: ERZE[n].f[i % 2], w: 0, k: 1 }); TON.spiel('erz', n); }
     if (a === 'weg') { const i = n.s; spritz(x, y, 9, schicht(i).f, 3.4); TON.spiel('weg', n.h); heiss = Math.min(1, heiss + .05); }
     if (a === 'feld') TON.spiel('feld');
     if (a === 'bohrt' && c > 1) text('−' + c, x, y, '#7ff0cf', .24);
@@ -508,10 +611,11 @@ function ereignisse() {
     if (a === 'sprit') { text(`+${knapp(n)} Sprit`, x, y, '#6ff0c8', .42); spritz(x, y, 14, ['#6ff0c8', '#fff'], 3, { k: 1 }); TON.spiel('sprit'); }
     if (a === 'heil') { text('Repariert', x, y, '#ff9d8f', .42); TON.spiel('heil'); spritz(x, y, 14, ['#fff', '#ff6a55'], 3); }
     if (a === 'truhe') { TON.spiel('truhe'); spritz(x, y, 26, ['#ffd94a', '#fff3b0', '#c98a10'], 5, { l: .9 }); ruck = .3; }
-    if (a === 'lava') { text('Lava!', x, y, '#ff8a3a', .5); TON.spiel('lava'); ruck = .7; heiss = 1; spritz(x, y, 34, ['#ff7a1a', '#ffd060', '#c42a08'], 5, { l: .9, r: .07 }); }
-    if (a === 'schicht') { const s = schicht(x); ansage(s.name, `Härte ${s.h}${s.h - f.W.bohrer > 1 ? `, kostet ${s.h - f.W.bohrer} Sprit pro Block` : ''}`); TON.spiel('schicht'); }
+    if (a === 'lava') { if (f.W.lava) TON.spiel('lava'); else TON.spiel('hitze', f.hitze); text(f.W.lava ? 'Lava!' : f.geschmolzen ? 'Hitzefest' : `Kernhitze ${Math.floor(f.hitze * 100)} %`, x, y, '#ff8a3a', .5); ruck = .7; heiss = 1; spritz(x, y, 34, ['#ff7a1a', '#ffd060', '#c42a08'], 5, { l: .9, r: .07 }); }
+    if (a === 'schicht') { const s = schicht(x), h = s.h + f.W.haerte; ansage(s.name, `Härte ${h}${h - f.W.bohrer > 1 ? `, kostet ${h - f.W.bohrer} Sprit pro Block` : ''}`); TON.spiel('schicht'); }
     if (a === 'tiefer' && x === prestigeAb(S) && S.rekord < x) { ansage('Kernsprung möglich', 'In der Werkstatt kannst du zum nächsten Planeten springen'); TON.spiel('truhe'); }
   }
+  if (gross) text(`+${zahl(gross)}`, f.px + (Math.random() - .5) * 3, f.py - .5, '#ffe27a', .4);
 }
 const wohin = (x, y) => Math.abs(x) > Math.abs(y) ? x > 0 ? 'r' : 'l' : y > 0 ? 'd' : 'u';
 function richtung() {
@@ -538,9 +642,10 @@ function tick(dt) {
   } else { spin += dt * .5; heiss = Math.max(0, heiss - dt); }
   // Kamera
   const e = weich(ein), bx = f.px, by = modus === 'basis' ? -1 : -1 + (f.py + 1) * (f.start ? e : 1);
-  if (modus !== 'basis') { const q = Math.min(1, dt * (13 + f.W.tempo * 2)), k = ein < 1 ? 1 : q, m = Math.min(1, dt * 5); cam.x += (bx - cam.x) * q; cam.y += (by - cam.y) * k; cam.ox += -cam.ox * m; cam.oy += (0 - cam.oy) * m; }
+  if (modus !== 'basis') { const q = Math.min(1, dt * (f.schmelze > 0 ? 40 : 13 + f.W.tempo * 2)), k = ein < 1 ? 1 : q, m = Math.min(1, dt * 5); cam.x += (bx - cam.x) * q; cam.y += (by - cam.y) * k; cam.ox += -cam.ox * m; cam.oy += (0 - cam.oy) * m; }
   else { const l = basisLage(); cam.ox = l.x; cam.oy = l.y; }
-  wirbel(dt); zeichne(S, f, { x: bx, y: by, dreh, spin, weg: rad, weggesprengt: modus === 'ende' && f.ende === 'kaputt', heiss: heiss * .7, zittern: modus === 'fahrt' && jetzt - bohrtZuletzt < .12, not: modus === 'fahrt' && f.schadenT < .25 ? 1 : 0 });
+  for (let i = glut.length; i--;) if ((glut[i].l -= dt * .9) <= 0) glut.splice(i, 1); if (loch >= 0) loch += dt / 2.6; const schm = modus === 'fahrt' && f.schmelze > 0; if (schm) { ruck = Math.max(ruck, .3); heiss = 1; }
+  wirbel(dt); zeichne(S, f, { schmelze: schm, glut, loch, x: bx, y: by, dreh, spin, weg: rad, weggesprengt: modus === 'ende' && f.ende === 'kaputt', heiss: heiss * .7, zittern: modus === 'fahrt' && jetzt - bohrtZuletzt < .12, not: modus === 'fahrt' && f.schadenT < .25 ? 1 : 0 });
 }
 function bild(t) { const dt = Math.min(.05, (t - letzte) / 1000 || 0); letzte = t; tick(dt); requestAnimationFrame(bild); }
 
@@ -560,6 +665,8 @@ C.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', lasse); addEventListener('resize', () => groesse(f.W.sicht));
 const sichere = () => { if (modus === 'fahrt') S.offen = Math.floor(f.ladung); merke(); S.offen = 0; }; addEventListener('pagehide', sichere); document.addEventListener('visibilitychange', () => { if (document.hidden) { sichere(); TON.motor(false); } });
 $('los').onclick = los; $('heim').onclick = heim; for (const b of $('reiter').children) b.onclick = () => { reiter = b.dataset.r; male(); };
+$('kaufalles').onclick = () => { TON.weck(); const Q = LISTEN[reiter], n = kaufeAlles(S, Q.L, x => x.max && S[Q.st][x.id] >= x.max ? Infinity : Q.preis(x, S[Q.st][x.id]), Q.tu); TON.spiel(n ? 'kauf' : 'nein'); if (n) { merke(); male(); neueWerte(); } };
+$('auto').onclick = () => { S.auto = S.auto ? 0 : 1; if (S.auto) kaufeAlles(S); TON.weck(); TON.spiel('kauf'); merke(); male(); neueWerte(); };
 $('tonknopf').onclick = () => { S.ton = S.ton ? 0 : 1; TON.an = !!S.ton; TON.weck(); merke(); male(); };
 $('reset').onclick = () => frage('Spielstand löschen?', 'Geld, Verbesserungen, Kernsprünge und Bestwerte sind dann weg. Das lässt sich nicht rückgängig machen.', 'Löschen', 'weg', () => { const t = S.ton; S = neuStand(); S.ton = t; letztes = null; merke(); zurBasis(); });
 lade(); TON.an = !!S.ton; zurBasis(); requestAnimationFrame(bild);
